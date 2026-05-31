@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>DeutschBlitz — Словарь</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <link rel="stylesheet" href="./css/style.css" />
+  <link rel="stylesheet" href="./css/animations.css" />
+  <style>
+    .vocab-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+    .word-card { background: var(--surface); border: 1px solid var(--stroke); border-radius: 16px; padding: 16px; display: flex; justify-content: space-between; align-items: center; }
+    .word-info h3 { margin: 0; font-size: 18px; color: #3b82f6; }
+    .word-info p { margin: 4px 0 0; color: var(--text-muted); font-size: 14px; }
+    .category-tabs { display: flex; gap: 8px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 8px; }
+    .category-tab { padding: 6px 16px; border-radius: 20px; border: 1px solid var(--stroke); font-size: 13px; cursor: pointer; background: var(--surface); white-space: nowrap; }
+    .category-tab.active { background: #10b981; color: white; border-color: #10b981; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">DB</div>
+        <div class="brand-text"><div class="brand-title">DeutschBlitz</div><div class="brand-subtitle">0 → B2</div></div>
+      </div>
+      <nav class="nav">
+        <a class="nav-item" href="index.html"><i class="fa-solid fa-house"></i><span>Главная</span></a>
+        <a class="nav-item" href="courses.html"><i class="fa-solid fa-film"></i><span>Видео-курсы</span></a>
+        <a class="nav-item" href="assistant.html"><i class="fa-solid fa-robot"></i><span>ИИ Ассистент</span></a>
+        <a class="nav-item active" href="vocabulary.html"><i class="fa-solid fa-book"></i><span>Словарь</span></a>
+        <a class="nav-item" href="grammar.html"><i class="fa-solid fa-pen-to-square"></i><span>Грамматика</span></a>
+      </nav>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="mission"><strong>Мой словарный запас</strong></div>
+      </header>
+
+      <main class="content">
+        <section class="page reveal">
+          <div class="page-head">
+            <h1>Словарь</h1>
+            <p>Учи новые слова каждый день. Нажимай на динамик, чтобы услышать произношение.</p>
+          </div>
+
+          <div class="category-tabs">
+            <button class="category-tab active">Все слова</button>
+            <button class="category-tab">Семья</button>
+            <button class="category-tab">Работа</button>
+            <button class="category-tab">Еда</button>
+            <button class="category-tab">Путешествия</button>
+          </div>
+
+          <div class="vocab-grid" id="vocabGrid">
+            <!-- Категория: Дом и быт -->
+            <div class="word-card" data-cat="Дом">
+              <div class="word-info">
+                <h3>einrichten</h3>
+                <p>обустраивать (hat eingerichtet)</p>
+              </div>
+              <button class="btn-icon" onclick="speak('einrichten')"><i class="fa-solid fa-volume-high"></i></button>
+            </div>
+            <div class="word-card" data-cat="Дом">
+              <div class="word-info">
+                <h3>die Kerze, -n</h3>
+                <p>свеча</p>
+              </div>
+              <button class="btn-icon" onclick="speak('die Kerze')"><i class="fa-solid fa-volume-high"></i></button>
+            </div>
+
+            <!-- Категория: Спорт -->
+            <div class="word-card" data-cat="Спорт">
+              <div class="word-info">
+                <h3>(sich) bewegen</h3>
+                <p>двигаться</p>
+              </div>
+              <button class="btn-icon" onclick="speak('sich bewegen')"><i class="fa-solid fa-volume-high"></i></button>
+            </div>
+            <div class="word-card" data-cat="Спорт">
+              <div class="word-info">
+                <h3>die Sportart, -en</h3>
+                <p>вид спорта</p>
+              </div>
+              <button class="btn-icon" onclick="speak('die Sportart')"><i class="fa-solid fa-volume-high"></i></button>
+            </div>
+
+            <!-- Категория: Здоровье -->
+            <div class="word-card" data-cat="Здоровье">
+              <div class="word-info">
+                <h3>(sich) ausruhen</h3>
+                <p>отдыхать / перевести дух</p>
+              </div>
+              <button class="btn-icon" onclick="speak('sich ausruhen')"><i class="fa-solid fa-volume-high"></i></button>
+            </div>
+            <div class="word-card" data-cat="Здоровье">
+              <div class="word-info">
+                <h3>(sich) ernähren</h3>
+                <p>питаться</p>
+              </div>
+              <button class="btn-icon" onclick="speak('sich ernähren')"><i class="fa-solid fa-volume-high"></i></button>
+            </div>
+
+            <!-- Категория: Разное -->
+            <div class="word-card" data-cat="Важное">
+              <div class="word-info">
+                <h3>vorschlagen</h3>
+                <p>предлагать (hat vorgeschlagen)</p>
+              </div>
+              <button class="btn-icon" onclick="speak('vorschlagen')"><i class="fa-solid fa-volume-high"></i></button>
+            </div>
+            <div class="word-card" data-cat="Важное">
+              <div class="word-info">
+                <h3>sparen</h3>
+                <p>экономить / копить</p>
+              </div>
+              <button class="btn-icon" onclick="speak('sparen')"><i class="fa-solid fa-volume-high"></i></button>
+            </div>
+            <div class="word-card" data-cat="Важное">
+              <div class="word-info">
+                <h3>wertvoll</h3>
+                <p>ценный / драгоценный</p>
+              </div>
+              <button class="btn-icon" onclick="speak('wertvoll')"><i class="fa-solid fa-volume-high"></i></button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    function speak(text) {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'de-DE';
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+    }
+  </script>
+</body>
+</html>

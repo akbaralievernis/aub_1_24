@@ -1,0 +1,2446 @@
+<!DOCTYPE html>
+<html lang="ru" class="h-full">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deutschblitz — Интерактивная платформа изучения немецкого языка</title>
+    <!-- Подключение современного шрифта Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+    <!-- Подключение иконок FontAwesome для стильного и дорогого интерфейса -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Подключение Tailwind CSS -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        /* Кастомные стили и переменные для премиального Dark Mode */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0B0E14;
+            color: #F3F4F6;
+            overflow-x: hidden;
+        }
+
+        /* Кастомный скроллбар */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #0B0E14;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #1F2937;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #374151;
+        }
+
+        /* Фиолетовое/розовое неоновое свечение */
+        .glow-purple {
+            box-shadow: 0 0 20px rgba(168, 85, 247, 0.5);
+        }
+
+        .glow-pink {
+            box-shadow: 0 0 20px rgba(236, 72, 153, 0.5);
+        }
+
+        .glow-text-pink {
+            text-shadow: 0 0 15px rgba(236, 72, 153, 0.6);
+        }
+
+        /* Градиенты для текста и фонов */
+        .gradient-text {
+            background: linear-gradient(135deg, #C084FC 0%, #EC4899 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .gradient-bg {
+            background: linear-gradient(135deg, #8B5CF6 0%, #EC4899 100%);
+        }
+
+        .gradient-bg-hover:hover {
+            background: linear-gradient(135deg, #7C3AED 0%, #DB2777 100%);
+        }
+
+        .card-glass {
+            background: rgba(25, 30, 44, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        /* Анимация пульсации для акцентов */
+        @keyframes subtlePulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.02);
+            }
+        }
+
+        .pulse-slow {
+            animation: subtlePulse 4s infinite ease-in-out;
+        }
+
+        /* Стили для интерактивных слов в субтитрах */
+        .interactive-word {
+            display: inline-block;
+            margin: 0 3px;
+            padding: 2px 6px;
+            border-radius: 6px;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            border-bottom: 2px dotted rgba(255, 255, 255, 0.3);
+        }
+
+        .interactive-word:hover {
+            color: #FF79C6;
+            background-color: rgba(236, 72, 153, 0.15);
+            border-bottom-color: #EC4899;
+            transform: translateY(-2px) scale(1.05);
+            text-shadow: 0 0 8px rgba(236, 72, 153, 0.4);
+        }
+
+        .interactive-word.active-word {
+            color: #FFF;
+            background-color: #EC4899;
+            border-bottom-color: transparent;
+            transform: translateY(-2px) scale(1.05);
+            box-shadow: 0 4px 12px rgba(236, 72, 153, 0.5);
+        }
+
+        /* Всплывающая подсказка (Tooltip) */
+        .custom-tooltip {
+            z-index: 1000;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        /* Анимации появления */
+        .fade-in {
+            animation: fadeIn 0.3s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+
+<body class="h-screen flex flex-col overflow-hidden">
+
+    <!-- ВЕРХНЯЯ ПАНЕЛЬ (Header) -->
+    <header
+        class="h-16 border-b border-gray-800 bg-[#0B0E14]/90 backdrop-blur-md px-6 flex items-center justify-between shrink-0 z-30">
+        <!-- Логотип -->
+        <div class="flex items-center gap-3">
+            <div
+                class="w-10 h-10 rounded-xl gradient-bg flex items-center justify-center glow-purple font-black text-xl tracking-tighter text-white shadow-lg">
+                DB
+            </div>
+            <div>
+                <span class="font-black text-xl tracking-wider text-white">DEUTSCH<span
+                        class="gradient-text">BLITZ</span></span>
+                <span class="text-[10px] block text-gray-500 uppercase tracking-widest font-bold -mt-1">Premium
+                    Platform</span>
+            </div>
+        </div>
+
+        <!-- Центральная панель: Стрик и геймификация -->
+        <div
+            class="hidden md:flex items-center gap-6 bg-gray-900/80 border border-gray-800/80 px-4 py-1.5 rounded-full">
+            <div class="flex items-center gap-2 text-amber-400 font-bold text-sm" title="Ваш ежедневный стрик">
+                <i class="fa-solid fa-fire text-base animate-bounce"></i>
+                <span>5 Tage</span>
+            </div>
+            <div class="h-4 w-[1px] bg-gray-800"></div>
+            <div class="flex items-center gap-2 text-purple-400 font-bold text-sm" title="Заработанные очки опыта">
+                <i class="fa-solid fa-bolt"></i>
+                <span>1 420 XP</span>
+            </div>
+            <div class="h-4 w-[1px] bg-gray-800"></div>
+            <div
+                class="flex items-center gap-2 text-emerald-400 font-medium text-xs bg-emerald-950/50 border border-emerald-800/50 px-2.5 py-0.5 rounded-full">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span>B1 Mittelstufe</span>
+            </div>
+        </div>
+
+        <!-- Правая часть: Выбор языка и Профиль -->
+        <div class="flex items-center gap-4">
+            <!-- Селектор языка интерфейса -->
+            <div class="relative group">
+                <button
+                    class="flex items-center gap-2 text-xs font-medium text-gray-300 bg-gray-900 border border-gray-800 px-3 py-1.5 rounded-lg hover:border-gray-700 transition">
+                    <img src="https://flagcdn.com/w20/ru.png" alt="RU" class="w-4 h-3 rounded-sm object-cover">
+                    <span>Русский</span>
+                    <i class="fa-solid fa-chevron-down text-[10px] text-gray-500 group-hover:text-gray-300"></i>
+                </button>
+                <div
+                    class="absolute right-0 mt-2 w-36 bg-gray-900 border border-gray-800 rounded-lg shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50 overflow-hidden">
+                    <a href="#"
+                        class="flex items-center gap-2 px-3 py-2 text-xs text-gray-300 hover:bg-gray-800 transition">
+                        <img src="https://flagcdn.com/w20/ru.png" alt="RU" class="w-4 h-3 rounded-sm object-cover">
+                        <span>Русский</span>
+                    </a>
+                    <a href="#"
+                        class="flex items-center gap-2 px-3 py-2 text-xs text-gray-500 hover:bg-gray-800 hover:text-gray-300 transition">
+                        <img src="https://flagcdn.com/w20/de.png" alt="DE" class="w-4 h-3 rounded-sm object-cover">
+                        <span>Deutsch</span>
+                    </a>
+                    <a href="#"
+                        class="flex items-center gap-2 px-3 py-2 text-xs text-gray-500 hover:bg-gray-800 hover:text-gray-300 transition">
+                        <img src="https://flagcdn.com/w20/gb.png" alt="EN" class="w-4 h-3 rounded-sm object-cover">
+                        <span>English</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Иконка профиля -->
+            <div class="flex items-center gap-3 pl-2 border-l border-gray-800">
+                <div class="relative cursor-pointer group">
+                    <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-purple-600 to-pink-500 p-[2px]">
+                        <img id="user-avatar-img"
+                            src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80"
+                            alt="User Avatar" class="w-full h-full rounded-full object-cover">
+                    </div>
+                    <span
+                        class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-[#0B0E14] rounded-full"></span>
+                </div>
+                <div class="hidden xl:block text-left">
+                    <div id="user-name-display" class="text-xs font-bold text-gray-200 leading-tight">Загрузка...</div>
+                    <div id="user-status-display" class="text-[10px] text-purple-400 font-medium">Student</div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ОСНОВНОЙ ЛЕЙАУТ: Боковая панель + Рабочая область -->
+    <div class="flex flex-1 overflow-hidden">
+
+        <!-- БОКОВОЕ МЕНЮ (Sidebar) -->
+        <aside
+            class="w-20 md:w-24 bg-[#0B0E14] border-r border-gray-800 flex flex-col items-center py-8 justify-between shrink-0 z-20">
+            <!-- Верхние иконки навигации -->
+            <nav class="flex flex-col gap-6 w-full px-3">
+                <!-- Вкладка: Главная (Активная по умолчанию) -->
+                <button onclick="switchTab('dashboard')" id="nav-dashboard"
+                    class="nav-btn group relative flex flex-col items-center gap-1.5 py-3 w-full rounded-xl bg-purple-950/30 text-white glow-purple border border-purple-500/30 transition-all">
+                    <i
+                        class="fa-solid fa-house text-lg text-purple-400 group-hover:scale-110 transition-transform duration-300"></i>
+                    <span class="text-[10px] font-bold tracking-wider">Главная</span>
+                    <span class="absolute left-0 w-1 h-6 bg-purple-500 rounded-r-full"></span>
+                </button>
+
+                <!-- Вкладка: Видео -->
+                <button onclick="switchTab('videos')" id="nav-videos"
+                    class="nav-btn group relative flex flex-col items-center gap-1.5 py-3 w-full rounded-xl text-gray-500 hover:text-gray-200 hover:bg-gray-900/50 transition-all">
+                    <i
+                        class="fa-solid fa-clapperboard text-lg group-hover:scale-110 transition-transform duration-300"></i>
+                    <span class="text-[10px] font-medium tracking-wider">Видео</span>
+                    <span class="absolute left-0 w-1 h-0 bg-purple-500 rounded-r-full transition-all"></span>
+                </button>
+
+                <!-- Вкладка: Словарь -->
+                <button onclick="switchTab('dictionary')" id="nav-dictionary"
+                    class="nav-btn group relative flex flex-col items-center gap-1.5 py-3 w-full rounded-xl text-gray-500 hover:text-gray-200 hover:bg-gray-900/50 transition-all">
+                    <div class="relative">
+                        <i
+                            class="fa-solid fa-book-bookmark text-lg group-hover:scale-110 transition-transform duration-300"></i>
+                        <span id="dict-badge"
+                            class="absolute -top-1 -right-2 bg-pink-500 text-white text-[8px] font-black w-4 h-4 rounded-full flex items-center justify-center shadow">3</span>
+                    </div>
+                    <span class="text-[10px] font-medium tracking-wider">Словарь</span>
+                    <span class="absolute left-0 w-1 h-0 bg-purple-500 rounded-r-full transition-all"></span>
+                </button>
+
+                <!-- Вкладка: Библиотека слов -->
+                <button onclick="switchTab('library')" id="nav-library"
+                    class="nav-btn group relative flex flex-col items-center gap-1.5 py-3 w-full rounded-xl text-gray-500 hover:text-gray-200 hover:bg-gray-900/50 transition-all cursor-pointer">
+                    <i
+                        class="fa-solid fa-layer-group text-lg group-hover:scale-110 transition-transform duration-300"></i>
+                    <span class="text-[10px] font-medium tracking-wider">Библиотека</span>
+                    <span class="absolute left-0 w-1 h-0 bg-purple-500 rounded-r-full transition-all"></span>
+                </button>
+
+                <!-- Вкладка: Настройки -->
+                <button onclick="switchTab('settings')" id="nav-settings"
+                    class="nav-btn group relative flex flex-col items-center gap-1.5 py-3 w-full rounded-xl text-gray-500 hover:text-gray-200 hover:bg-gray-900/50 transition-all cursor-pointer">
+                    <i class="fa-solid fa-sliders text-lg group-hover:scale-110 transition-transform duration-300"></i>
+                    <span class="text-[10px] font-medium tracking-wider">Настройки</span>
+                    <span class="absolute left-0 w-1 h-0 bg-purple-500 rounded-r-full transition-all"></span>
+                </button>
+            </nav>
+
+            <!-- Нижняя кнопка: Справка/Выход -->
+            <div class="flex flex-col items-center gap-4 w-full px-3">
+                <button onclick="showHelpToast()"
+                    class="w-10 h-10 rounded-full bg-gray-900 border border-gray-800 flex items-center justify-center text-gray-400 hover:text-white hover:bg-gray-800 transition"
+                    title="Руководство по платформе">
+                    <i class="fa-solid fa-circle-question text-base"></i>
+                </button>
+            </div>
+        </aside>
+
+        <!-- ОСНОВНАЯ РАБОЧАЯ ОБЛАСТЬ -->
+        <main class="flex-1 overflow-y-auto bg-[#0B0E14] p-6 md:p-10 relative" id="main-content">
+
+            <!-- РАЗДЕЛ 1: ГЛАВНАЯ СТРАНИЦА (Дашборд) -->
+            <div id="tab-dashboard" class="space-y-8 fade-in">
+
+
+                <!-- Приветствие и мотивация (с декоративным свечением) -->
+                <div
+                    class="relative flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-gray-800/40 pb-8 overflow-hidden">
+                    <!-- Фоновое свечение (декоративное) -->
+                    <div
+                        class="absolute -left-20 -top-20 w-64 h-64 bg-purple-600/10 rounded-full blur-[100px] pointer-events-none">
+                    </div>
+                    <div
+                        class="absolute -right-20 -bottom-20 w-64 h-64 bg-pink-600/10 rounded-full blur-[100px] pointer-events-none">
+                    </div>
+
+                    <div class="relative z-10">
+                        <div
+                            class="text-[10px] font-black uppercase tracking-[0.2em] text-purple-400 mb-2 flex items-center gap-2">
+                            <span class="w-8 h-[1px] bg-purple-500/50"></span>
+                            <i class="fa-solid fa-sparkles text-pink-500 animate-pulse"></i>
+                            Интеллектуальная панель
+                        </div>
+                        <h1 class="text-4xl md:text-6xl font-black tracking-tighter text-white leading-none">
+                            WILLKOMMEN <br class="md:hidden"> <span id="welcome-name"
+                                class="gradient-text">ZURÜCK!</span>
+                        </h1>
+                        <p class="text-gray-400 mt-4 text-sm md:text-base max-w-xl leading-relaxed font-medium">
+                            Продолжайте погружение в живой немецкий язык. Ваши персональные рекомендации и словарные
+                            тренировки уже готовы.
+                        </p>
+                    </div>
+                    <!-- Быстрая статистика (Ультра-современный дизайн) -->
+                    <div class="flex gap-4 shrink-0 relative z-10">
+                        <div
+                            class="card-glass group px-5 py-4 rounded-2xl border border-white/5 text-center hover:border-purple-500/30 transition-all duration-500">
+                            <div class="text-3xl font-black text-white group-hover:scale-110 transition-transform">12
+                            </div>
+                            <div class="text-[9px] text-gray-500 font-black uppercase tracking-widest mt-1">Видео</div>
+                        </div>
+                        <div
+                            class="card-glass group px-5 py-4 rounded-2xl border border-white/5 text-center hover:border-pink-500/30 transition-all duration-500">
+                            <div class="text-3xl font-black text-pink-500 group-hover:scale-110 transition-transform">48
+                            </div>
+                            <div class="text-[9px] text-gray-500 font-black uppercase tracking-widest mt-1">Слов</div>
+                        </div>
+                        <div
+                            class="card-glass group px-5 py-4 rounded-2xl border border-white/5 text-center hover:border-emerald-500/30 transition-all duration-500">
+                            <div
+                                class="text-3xl font-black text-emerald-400 group-hover:scale-110 transition-transform">
+                                94%</div>
+                            <div class="text-[9px] text-gray-500 font-black uppercase tracking-widest mt-1">Успех</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ДВЕ КРАСИВЫЕ КАРТОЧКИ ПО ТЗ -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+                    <!-- ЛЕВАЯ КАРТОЧКА (Широкая): BLITZ CINEMA -->
+                    <div
+                        class="lg:col-span-2 rounded-2xl gradient-bg p-[1px] shadow-2xl relative overflow-hidden group pulse-slow">
+                        <!-- Декоративные световые блики -->
+                        <div
+                            class="absolute -right-10 -top-10 w-40 h-40 bg-white/10 rounded-full blur-2xl group-hover:bg-white/20 transition-all duration-500">
+                        </div>
+
+                        <div
+                            class="bg-[#0B0E14]/60 backdrop-blur-md w-full h-full rounded-2xl p-6 md:p-8 flex flex-col justify-between relative z-10">
+                            <div>
+                                <div class="flex items-center justify-between gap-2 mb-4">
+                                    <span
+                                        class="bg-white/20 backdrop-blur-md text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider flex items-center gap-1.5">
+                                        <i class="fa-solid fa-film text-pink-300"></i> Blitz Cinema
+                                    </span>
+                                    <span class="bg-black/40 text-purple-200 text-xs font-bold px-2.5 py-1 rounded-md">
+                                        Урок 1 / Уровень B1
+                                    </span>
+                                </div>
+
+                                <h2
+                                    class="text-2xl md:text-3xl font-black text-white max-w-md leading-tight tracking-wide">
+                                    Изучай язык через реальные видео
+                                </h2>
+                                <p class="text-gray-200 text-xs md:text-sm mt-2 max-w-lg leading-relaxed font-light">
+                                    Интерактивные субтитры, мгновенный перевод каждого слова по клику, контекстный
+                                    разбор грамматики и живая речь носителей.
+                                </p>
+
+                                <!-- Детали текущего видео -->
+                                <div
+                                    class="mt-6 flex flex-wrap items-center gap-4 text-xs text-purple-100 bg-white/5 p-3 rounded-xl border border-white/10 max-w-md">
+                                    <div class="flex items-center gap-1.5 font-medium">
+                                        <i class="fa-solid fa-circle-play text-pink-400"></i>
+                                        <span>Сцена: "Утренний разговор в кафе"</span>
+                                    </div>
+                                    <div class="flex items-center gap-1 text-gray-300">
+                                        <i class="fa-regular fa-clock"></i>
+                                        <span>02:15 мин</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-8 flex items-center gap-4">
+                                <button onclick="openVideoPlayer('sintel')"
+                                    class="bg-white text-gray-950 font-black px-8 py-3.5 rounded-xl hover:bg-purple-50 hover:scale-105 transition-all duration-300 shadow-lg hover:shadow-white/20 flex items-center gap-2 text-sm uppercase tracking-wider cursor-pointer">
+                                    <i class="fa-solid fa-play text-purple-700 text-base"></i>
+                                    <span>Смотреть</span>
+                                </button>
+                                <span class="text-xs text-gray-300 font-medium hidden sm:inline">Нажмите для запуска
+                                    умного плеера</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ПРАВАЯ КАРТОЧКА: СЛОВО ДНЯ -->
+                    <div
+                        class="card-glass rounded-2xl p-6 md:p-8 flex flex-col justify-between border border-gray-800 relative overflow-hidden shadow-xl">
+                        <!-- Абсолютная неоновая подсветка в углу -->
+                        <div
+                            class="absolute top-0 right-0 w-32 h-32 bg-pink-500/10 rounded-full blur-xl pointer-events-none">
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <div
+                                    class="text-xs font-bold tracking-widest text-gray-400 uppercase flex items-center gap-2">
+                                    <i class="fa-solid fa-calendar-day text-pink-500"></i>
+                                    Слово дня
+                                </div>
+                                <button onclick="speakWord('begeistert')"
+                                    class="w-8 h-8 rounded-full bg-gray-800/80 hover:bg-pink-500 hover:text-white text-gray-300 flex items-center justify-center transition"
+                                    title="Прослушать произношение">
+                                    <i class="fa-solid fa-volume-high text-xs"></i>
+                                </button>
+                            </div>
+
+                            <!-- Немецкое слово (крупно, розовым) -->
+                            <div class="mt-4">
+                                <div
+                                    class="text-3xl md:text-4xl font-black text-pink-500 tracking-tight glow-text-pink break-all">
+                                    begeistert
+                                </div>
+                                <div class="text-xs text-purple-400 mt-1 font-mono">[bəˈɡaɪ̯stɐt] • <span
+                                        class="italic text-gray-400">прил. / причастие</span></div>
+                            </div>
+
+                            <!-- Перевод (мельче, серым) -->
+                            <div class="mt-4 pt-4 border-t border-gray-800/80">
+                                <div class="text-xs text-gray-500 uppercase tracking-wider font-bold">Перевод:</div>
+                                <div class="text-lg font-bold text-gray-200 mt-0.5">в восторге, воодушевленный</div>
+                            </div>
+
+                            <!-- Пример использования -->
+                            <div class="mt-4 bg-gray-950/60 p-3 rounded-lg border border-gray-900">
+                                <div class="text-xs text-gray-300 italic">«Ich bin absolut <span
+                                        class="text-pink-400 font-bold">begeistert</span> von diesem Film!»</div>
+                                <div class="text-[10px] text-gray-500 mt-1">«Я в полном восторге от этого фильма!»</div>
+                            </div>
+                        </div>
+
+                        <!-- Кнопка действия -->
+                        <button onclick="addWordFromCard('begeistert', 'в восторге, воодушевленный', 'Прилагательное')"
+                            class="mt-6 w-full py-2.5 bg-gray-900 hover:bg-gray-800 border border-gray-800 hover:border-pink-500/50 rounded-xl text-xs font-bold text-gray-300 hover:text-white transition flex items-center justify-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-plus text-pink-500"></i>
+                            <span>Добавить в мой словарь</span>
+                        </button>
+                    </div>
+
+                </div>
+
+
+
+            </div>
+
+            <!-- РАЗДЕЛ 2: КАТАЛОГ ВИДЕО (Вкладка Видео) -->
+            <div id="tab-videos" class="space-y-6 hidden fade-in">
+                <div class="flex items-end justify-between">
+                    <div>
+                        <h2 class="text-2xl font-black text-white tracking-tight">Каталог интерактивных видео</h2>
+                        <p class="text-xs text-gray-400 mt-1">Обучение через контекст. Выберите подходящий уровень и
+                            тему.</p>
+                    </div>
+                    <!-- Кнопка только для учителей -->
+                    <button id="teacher-add-video-btn-catalog" onclick="openUploadModal()"
+                        class="hidden px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer shadow-lg shadow-emerald-900/20">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>Загрузить видеоурок</span>
+                    </button>
+                </div>
+
+                <!-- Панель фильтров -->
+                <div class="flex flex-wrap items-center gap-2 bg-gray-950 p-2 rounded-xl border border-gray-800">
+                    <button class="px-4 py-1.5 rounded-lg text-xs font-bold bg-purple-600 text-white">Все
+                        уровни</button>
+                    <button
+                        class="px-4 py-1.5 rounded-lg text-xs font-medium text-gray-400 hover:text-white hover:bg-gray-900 transition">A1
+                        Anfänger</button>
+                    <button
+                        class="px-4 py-1.5 rounded-lg text-xs font-medium text-gray-400 hover:text-white hover:bg-gray-900 transition">A2
+                        Grundstufe</button>
+                    <button
+                        class="px-4 py-1.5 rounded-lg text-xs font-medium text-gray-400 hover:text-white hover:bg-gray-900 transition">B1
+                        Mittelstufe</button>
+                    <button
+                        class="px-4 py-1.5 rounded-lg text-xs font-medium text-gray-400 hover:text-white hover:bg-gray-900 transition">B2
+                        Fortgeschritten</button>
+                </div>
+
+                <!-- Список карточек -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Дублируем карточки из дашборда для консистентности -->
+                    <div
+                        class="card-glass rounded-xl overflow-hidden border border-gray-800 p-4 flex flex-col justify-between">
+                        <div>
+                            <div class="aspect-video bg-gray-900 rounded-lg overflow-hidden relative mb-3">
+                                <img src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=600&auto=format&fit=crop&q=80"
+                                    alt="Video cover" class="w-full h-full object-cover opacity-80">
+                                <span
+                                    class="absolute bottom-2 right-2 bg-black/80 text-white text-[10px] font-mono px-1.5 py-0.5 rounded">02:15</span>
+                            </div>
+                            <span class="text-[10px] font-bold text-pink-400 uppercase tracking-wider block">B1
+                                Mittelstufe</span>
+                            <h4 class="font-bold text-sm text-white mt-1">Утренний разговор в кафе (Blitz Cinema)</h4>
+                            <p class="text-xs text-gray-500 mt-1">Базовый диалог, приветствие, заказ кофе и обсуждение
+                                планов на день.</p>
+                        </div>
+                        <button onclick="openVideoPlayer('sintel')"
+                            class="mt-4 w-full py-2 bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs rounded-lg transition flex items-center justify-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-play"></i> Запустить урок
+                        </button>
+                    </div>
+
+                    <div
+                        class="card-glass rounded-xl overflow-hidden border border-gray-800 p-4 flex flex-col justify-between">
+                        <div>
+                            <div class="aspect-video bg-gray-900 rounded-lg overflow-hidden relative mb-3">
+                                <img src="https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=600&auto=format&fit=crop&q=80"
+                                    alt="Video cover" class="w-full h-full object-cover opacity-80">
+                                <span
+                                    class="absolute bottom-2 right-2 bg-black/80 text-white text-[10px] font-mono px-1.5 py-0.5 rounded">03:45</span>
+                            </div>
+                            <span class="text-[10px] font-bold text-purple-400 uppercase tracking-wider block">A2
+                                Grundstufe</span>
+                            <h4 class="font-bold text-sm text-white mt-1">Заказ еды в традиционном ресторане</h4>
+                            <p class="text-xs text-gray-500 mt-1">Изучаем вежливые формы заказа, вопросы официанту и
+                                чаевые.</p>
+                        </div>
+                        <button onclick="openVideoPlayer('sintel')"
+                            class="mt-4 w-full py-2 bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs rounded-lg transition flex items-center justify-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-play"></i> Запустить урок
+                        </button>
+                    </div>
+
+                    <div
+                        class="card-glass rounded-xl overflow-hidden border border-gray-800 p-4 flex flex-col justify-between">
+                        <div>
+                            <div class="aspect-video bg-gray-900 rounded-lg overflow-hidden relative mb-3">
+                                <img src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=600&auto=format&fit=crop&q=80"
+                                    alt="Video cover" class="w-full h-full object-cover opacity-80">
+                                <span
+                                    class="absolute bottom-2 right-2 bg-black/80 text-white text-[10px] font-mono px-1.5 py-0.5 rounded">05:10</span>
+                            </div>
+                            <span class="text-[10px] font-bold text-emerald-400 uppercase tracking-wider block">B2
+                                Fortgeschritten</span>
+                            <h4 class="font-bold text-sm text-white mt-1">Собеседование в IT-компанию Берлина</h4>
+                            <p class="text-xs text-gray-500 mt-1">Профессиональная лексика, рассказ о своих навыках и
+                                ответы на вопросы.</p>
+                        </div>
+                        <button onclick="openVideoPlayer('sintel')"
+                            class="mt-4 w-full py-2 bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs rounded-lg transition flex items-center justify-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-play"></i> Запустить урок
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- РАЗДЕЛ 3: СЛОВАРЬ (Вкладка Словарь) -->
+            <div id="tab-dictionary" class="space-y-6 hidden fade-in">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl font-black text-white tracking-tight">Ваш персональный словарь</h2>
+                        <p class="text-xs text-gray-400 mt-1">Слова, сохраненные из интерактивных видео и карточек дня.
+                        </p>
+                    </div>
+                    <button onclick="startVocabularyQuiz()"
+                        class="px-5 py-2.5 bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700 font-bold text-xs text-white rounded-xl shadow-lg glow-pink transition flex items-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-brain"></i>
+                        <span>Тренировка слов (Quiz)</span>
+                    </button>
+                </div>
+
+                <!-- Поиск по словарю -->
+                <div class="relative max-w-md">
+                    <i class="fa-solid fa-magnifying-glass absolute left-4 top-3.5 text-xs text-gray-500"></i>
+                    <input type="text" id="dict-search" oninput="filterDictionary()"
+                        placeholder="Поиск по сохраненным словам..."
+                        class="w-full bg-gray-950 border border-gray-800 rounded-xl pl-10 pr-4 py-2.5 text-xs text-white focus:outline-none focus:border-purple-500 transition">
+                </div>
+
+                <!-- Список слов -->
+                <div class="bg-gray-950 border border-gray-800 rounded-2xl overflow-hidden">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr
+                                class="bg-gray-900/50 border-b border-gray-800 text-[10px] text-gray-400 uppercase tracking-wider font-bold">
+                                <th class="py-3 px-6">Немецкое слово</th>
+                                <th class="py-3 px-6">Перевод</th>
+                                <th class="py-3 px-6">Часть речи</th>
+                                <th class="py-3 px-6 text-right">Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dictionary-list" class="divide-y divide-gray-800/60 text-xs">
+                            <!-- Элементы будут генерироваться через JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- РАЗДЕЛ: БИБЛИОТЕКА СЛОВ (Коллекции) -->
+            <div id="tab-library" class="space-y-8 hidden fade-in">
+                <div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
+                    <div>
+                        <h2 class="text-2xl font-black text-white tracking-tight">Библиотека коллекций</h2>
+                        <p class="text-xs text-gray-400 mt-1">Готовые наборы слов по темам для быстрого изучения.</p>
+                    </div>
+                    <!-- Категории библиотек -->
+                    <div class="flex gap-2 overflow-x-auto pb-2 md:pb-0">
+                        <button onclick="filterLibrary('all')"
+                            class="lib-tab active px-4 py-2 bg-purple-600 text-white rounded-lg text-[10px] font-bold transition">Все
+                            темы</button>
+                        <button onclick="filterLibrary('home')"
+                            class="lib-tab px-4 py-2 bg-gray-900 text-gray-400 rounded-lg text-[10px] font-bold hover:bg-gray-800 transition">Дом
+                            и Предметы</button>
+                        <button onclick="filterLibrary('sport')"
+                            class="lib-tab px-4 py-2 bg-gray-900 text-gray-400 rounded-lg text-[10px] font-bold hover:bg-gray-800 transition">Спорт
+                            и Здоровье</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="library-grid">
+                    <!-- Генерируется JS из libraryDB -->
+                </div>
+            </div>
+
+            <!-- РАЗДЕЛ 4: НАСТРОЙКИ (Вкладка Настройки) -->
+            <div id="tab-settings" class="space-y-6 hidden fade-in max-w-2xl">
+                <div>
+                    <h2 class="text-2xl font-black text-white tracking-tight">Настройки платформы</h2>
+                    <p class="text-xs text-gray-400 mt-1">Настройте визуальное отображение и параметры интерактивного
+                        плеера.</p>
+                </div>
+
+                <div class="card-glass p-6 rounded-2xl border border-gray-800 space-y-6">
+                    <!-- Настройка скорости субтитров -->
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-gray-300 mb-2">Автопауза при
+                            наведении на слово</label>
+                        <div
+                            class="flex items-center justify-between bg-gray-950 p-3 rounded-xl border border-gray-900">
+                            <span class="text-xs text-gray-400">Останавливать видео автоматически, если вы кликнули на
+                                слово</span>
+                            <input type="checkbox" checked id="setting-autopause"
+                                class="w-4 h-4 accent-purple-500 cursor-pointer">
+                        </div>
+                    </div>
+
+                    <!-- Размер субтитров -->
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-gray-300 mb-2">Размер шрифта
+                            субтитров</label>
+                        <select id="setting-fontsize" onchange="updateSubtitleSize()"
+                            class="w-full bg-gray-950 border border-gray-900 rounded-xl px-4 py-2 text-xs text-white focus:outline-none focus:border-purple-500">
+                            <option value="text-xl md:text-2xl">Средний (Стандартный)</option>
+                            <option value="text-2xl md:text-3xl">Крупный (Рекомендуется)</option>
+                            <option value="text-3xl md:text-4xl">Максимальный (Для ТВ/Планшетов)</option>
+                        </select>
+                    </div>
+
+                    <!-- Выбор акцента -->
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-gray-300 mb-2">Голос
+                            синтезатора речи (TTS)</label>
+                        <div
+                            class="bg-gray-950 p-3 rounded-xl border border-gray-900 flex items-center justify-between">
+                            <span class="text-xs text-gray-400">Использовать немецкий языковой пакет браузера</span>
+                            <span class="text-xs font-mono text-emerald-400 bg-emerald-950/50 px-2 py-0.5 rounded">de-DE
+                                Active</span>
+                        </div>
+                    </div>
+
+                    <button onclick="showToast('Настройки успешно сохранены!', 'success')"
+                        class="w-full py-2.5 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-xl transition cursor-pointer">
+                        Сохранить изменения
+                    </button>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО ЗАГРУЗКИ ВИДЕО (Только для учителей) -->
+    <div id="upload-modal"
+        class="fixed inset-0 bg-black/80 backdrop-blur-md z-[100] hidden flex items-center justify-center p-4">
+        <div
+            class="bg-[#0B0E14] border border-gray-800 w-full max-w-2xl rounded-3xl overflow-hidden shadow-2xl animate-fade-in">
+            <div class="p-6 border-b border-gray-800 flex items-center justify-between">
+                <h3 class="text-xl font-bold text-white">Добавить новый видеоурок</h3>
+                <button onclick="closeUploadModal()" class="text-gray-500 hover:text-white transition cursor-pointer"><i
+                        class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form id="upload-video-form" onsubmit="handleVideoUpload(event)"
+                class="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="space-y-1.5">
+                        <label class="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Название
+                            (DE)</label>
+                        <input type="text" name="video_title_de" required placeholder="Напр: Im Cafe"
+                            class="w-full bg-gray-950 border border-gray-800 rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-purple-500">
+                    </div>
+                    <div class="space-y-1.5">
+                        <label class="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Название
+                            (RU)</label>
+                        <input type="text" name="video_title_ru" required placeholder="Напр: В кафе"
+                            class="w-full bg-gray-950 border border-gray-800 rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-purple-500">
+                    </div>
+                </div>
+                <div class="space-y-1.5">
+                    <label class="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Описание (RU)</label>
+                    <textarea name="video_description" rows="2" placeholder="О чем это видео..."
+                        class="w-full bg-gray-950 border border-gray-800 rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-purple-500"></textarea>
+                </div>
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                    <div class="space-y-1.5">
+                        <label class="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Уровень</label>
+                        <select name="video_difficulty"
+                            class="w-full bg-gray-950 border border-gray-800 rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-purple-500">
+                            <option value="A1">A1</option>
+                            <option value="A2">A2</option>
+                            <option value="B1">B1</option>
+                            <option value="B2">B2</option>
+                            <option value="C1">C1</option>
+                        </select>
+                    </div>
+                    <div class="space-y-1.5">
+                        <label class="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Категория</label>
+                        <input type="text" name="video_category" placeholder="Кафе, Семья..."
+                            class="w-full bg-gray-950 border border-gray-800 rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-purple-500">
+                    </div>
+                </div>
+                <div class="space-y-3 pt-2">
+                    <div class="flex flex-col gap-2">
+                        <label class="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Видеофайл
+                            (.mp4)</label>
+                        <input type="file" name="video_file" accept="video/*"
+                            class="text-xs text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-[10px] file:font-black file:bg-purple-950 file:text-purple-400 hover:file:bg-purple-900 transition cursor-pointer">
+                    </div>
+                    <div class="flex flex-col gap-2">
+                        <label class="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Обложка
+                            (.jpg/.png)</label>
+                        <input type="file" name="thumbnail_file" accept="image/*"
+                            class="text-xs text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-[10px] file:font-black file:bg-pink-950 file:text-pink-400 hover:file:bg-pink-900 transition cursor-pointer">
+                    </div>
+                </div>
+                <div class="pt-4 flex gap-3">
+                    <button type="button" onclick="closeUploadModal()"
+                        class="flex-1 py-3 bg-gray-900 text-gray-300 font-bold rounded-xl hover:bg-gray-800 transition cursor-pointer">Отмена</button>
+                    <button type="submit" id="upload-submit-btn"
+                        class="flex-[2] py-3 bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold rounded-xl shadow-lg glow-emerald hover:scale-[1.02] active:scale-95 transition cursor-pointer">Загрузить
+                        урок</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Верхняя панель плеера -->
+    <div class="flex items-center justify-between w-full max-w-6xl mx-auto shrink-0 mb-4">
+        <div class="flex items-center gap-3">
+            <button onclick="closeVideoPlayer()"
+                class="w-10 h-10 rounded-xl bg-gray-900 border border-gray-800 flex items-center justify-center text-gray-400 hover:text-white hover:bg-gray-800 transition cursor-pointer"
+                title="Вернуться к дашборду">
+                <i class="fa-solid fa-arrow-left"></i>
+            </button>
+            <div>
+                <span
+                    class="bg-purple-950 border border-purple-800 text-purple-300 text-[9px] font-bold px-2 py-0.5 rounded uppercase tracking-wider">Интерактивный
+                    урок</span>
+                <h3 class="text-base font-black text-white mt-0.5" id="video-title">Утренний разговор в кафе (Blitz
+                    Cinema)</h3>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <!-- Кнопка переключения симулятора/реального видео -->
+            <button onclick="toggleVideoSourceMode()" id="mode-toggle-btn"
+                class="text-xs bg-gray-900 hover:bg-gray-800 border border-gray-800 px-3 py-1.5 rounded-lg text-gray-300 transition flex items-center gap-1.5 cursor-pointer"
+                title="Переключить источник видео">
+                <i class="fa-solid fa-wand-magic-sparkles text-amber-400"></i>
+                <span id="source-mode-text">Режим: Симулятор</span>
+            </button>
+
+            <button
+                onclick="showHelpToast('Кликните на любое немецкое слово в субтитрах, чтобы поставить видео на паузу и увидеть перевод!')"
+                class="text-xs bg-purple-950 text-purple-300 border border-purple-800/60 px-3 py-1.5 rounded-lg hover:bg-purple-900 transition flex items-center gap-1 cursor-pointer">
+                <i class="fa-solid fa-lightbulb text-amber-400"></i>
+                <span class="hidden sm:inline font-medium">Как учить?</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Центральная область: Контейнер плеера -->
+    <div
+        class="flex-1 w-full max-w-6xl mx-auto flex flex-col justify-center relative overflow-hidden rounded-2xl border border-gray-800 bg-black shadow-2xl">
+
+        <!-- Слой 1: Видео (или Canvas симулятор) -->
+        <div class="w-full h-full absolute inset-0 flex items-center justify-center bg-gray-950">
+            <!-- Стандартный тег <video> по ТЗ. Используем надежный публичный URL -->
+            <video id="main-video" class="w-full h-full object-contain hidden" playsinline preload="metadata">
+                <source src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4"
+                    type="video/mp4">
+                Ваш браузер не поддерживает элемент video.
+            </video>
+
+            <!-- СИМУЛЯТОР СЦЕНЫ (Идеален для MVP, если видео блокируется или медленно грузится) -->
+            <canvas id="video-canvas" class="w-full h-full object-cover block"></canvas>
+
+            <!-- Индикатор загрузки/паузы симулятора -->
+            <div id="canvas-overlay-text"
+                class="absolute top-6 right-6 bg-black/60 backdrop-blur-sm text-[10px] font-mono text-gray-400 px-3 py-1 rounded-full border border-gray-800 pointer-events-none">
+                <span class="inline-block w-2 h-2 rounded-full bg-amber-500 animate-ping mr-1"></span>
+                СИМУЛЯЦИЯ ДИАЛОГА
+            </div>
+        </div>
+
+        <!-- Слой 2: Тёмный градиент снизу для лучшей читаемости субтитров -->
+        <div
+            class="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black via-black/60 to-transparent pointer-events-none z-10">
+        </div>
+
+        <!-- Слой 3: КОНТЕЙНЕР ДЛЯ СУБТИТРОВ (Поверх видео, по ТЗ) -->
+        <div
+            class="absolute inset-x-0 bottom-20 md:bottom-24 z-20 px-4 md:px-16 flex flex-col items-center justify-center text-center pointer-events-auto">
+
+            <!-- Немецкие субтитры (Главная фича: кликабельные слова) -->
+            <div id="subtitles-de-container"
+                class="text-2xl md:text-3xl font-black tracking-wide leading-relaxed max-w-4xl drop-shadow-lg select-none min-h-[3rem] transition-all duration-300">
+                <!-- Слова генерируются JS -->
+                <span class="text-gray-500 text-sm italic">Нажмите Play для запуска интерактивных субтитров...</span>
+            </div>
+
+            <!-- Русские субтитры (перевод строки целиком, мельче) -->
+            <div id="subtitles-ru-container"
+                class="mt-3 text-xs md:text-sm text-gray-400 font-medium tracking-wide max-w-2xl bg-black/40 backdrop-blur-sm px-4 py-1 rounded-full border border-gray-800/80 min-h-[1.5rem] opacity-0 transition-opacity duration-300">
+                <!-- Перевод -->
+            </div>
+        </div>
+
+        <!-- Слой 4: ВСПЛЫВАЮЩАЯ ПОДСКАЗКА (Tooltip), появляющаяся рядом с нажатым словом -->
+        <div id="word-tooltip"
+            class="custom-tooltip absolute opacity-0 pointer-events-none bg-gray-900 border border-pink-500 rounded-xl p-4 shadow-2xl max-w-xs text-left z-50 transform scale-95 transition-all duration-200">
+            <div class="flex items-start justify-between gap-3 border-b border-gray-800 pb-2 mb-2">
+                <div>
+                    <div id="tooltip-word" class="font-black text-pink-400 text-lg leading-none">Wort</div>
+                    <div id="tooltip-pos" class="text-[9px] text-purple-300 uppercase tracking-widest font-mono mt-1">
+                        Teil</div>
+                </div>
+                <button onclick="speakCurrentTooltipWord()"
+                    class="w-6 h-6 rounded-full bg-gray-800 hover:bg-pink-500 text-gray-300 hover:text-white flex items-center justify-center transition shrink-0 cursor-pointer"
+                    title="Озвучить">
+                    <i class="fa-solid fa-volume-high text-[10px]"></i>
+                </button>
+            </div>
+            <div id="tooltip-translation" class="text-sm font-bold text-white mb-3">Перевод</div>
+
+            <!-- Кнопка добавления в словарь -->
+            <button onclick="addTooltipWordToDict()" id="tooltip-add-btn"
+                class="w-full py-1.5 bg-purple-950 hover:bg-pink-600 text-purple-200 hover:text-white border border-purple-800 rounded-lg text-[10px] font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-bookmark text-pink-400"></i>
+                <span>Сохранить в словарь</span>
+            </button>
+        </div>
+
+        <!-- Слой 5: КАСТОМНАЯ ПАНЕЛЬ УПРАВЛЕНИЯ ПЛЕЕРОМ -->
+        <div
+            class="absolute inset-x-0 bottom-0 bg-gray-950/90 backdrop-blur-md border-t border-gray-800 p-4 z-30 flex flex-col gap-2 pointer-events-auto">
+            <!-- Прогресс-бар / Таймлайн -->
+            <div class="flex items-center gap-3 w-full">
+                <span id="player-time-current" class="text-[10px] font-mono text-gray-400 w-10 text-right">00:00</span>
+                <div class="relative flex-1 h-2 bg-gray-800 rounded-full cursor-pointer group"
+                    onclick="seekVideo(event)">
+                    <div id="player-progress"
+                        class="absolute left-0 top-0 bottom-0 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full w-0 transition-all duration-100">
+                    </div>
+                    <div id="player-progress-thumb"
+                        class="absolute top-1/2 -translate-y-1/2 -ml-1.5 w-3 h-3 bg-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity shadow">
+                    </div>
+                </div>
+                <span id="player-time-total" class="text-[10px] font-mono text-gray-500 w-10 text-left">00:25</span>
+            </div>
+
+            <!-- Кнопки управления -->
+            <div class="flex items-center justify-between">
+                <!-- Левая группа: Play/Pause, Перемотка -->
+                <div class="flex items-center gap-2 md:gap-4">
+                    <button onclick="togglePlayPause()" id="btn-play-pause"
+                        class="w-10 h-10 rounded-full bg-white text-gray-950 hover:bg-pink-400 hover:text-white flex items-center justify-center transition shadow cursor-pointer"
+                        title="Воспроизведение / Пауза (Space)">
+                        <i class="fa-solid fa-play ml-0.5 text-sm" id="icon-play-pause"></i>
+                    </button>
+
+                    <button onclick="skipTime(-5)"
+                        class="w-8 h-8 rounded-lg bg-gray-900 hover:bg-gray-800 text-gray-400 hover:text-white flex items-center justify-center transition text-xs cursor-pointer"
+                        title="Назад на 5 сек">
+                        <i class="fa-solid fa-rotate-left"></i>
+                    </button>
+                    <button onclick="skipTime(5)"
+                        class="w-8 h-8 rounded-lg bg-gray-900 hover:bg-gray-800 text-gray-400 hover:text-white flex items-center justify-center transition text-xs cursor-pointer"
+                        title="Вперед на 5 сек">
+                        <i class="fa-solid fa-rotate-right"></i>
+                    </button>
+
+                    <!-- Управление громкостью -->
+                    <div class="hidden sm:flex items-center gap-2 ml-2">
+                        <button onclick="toggleMute()"
+                            class="text-gray-400 hover:text-white transition text-xs cursor-pointer">
+                            <i class="fa-solid fa-volume-high" id="icon-volume"></i>
+                        </button>
+                        <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="0.8"
+                            oninput="changeVolume(this.value)"
+                            class="w-16 h-1 bg-gray-800 accent-pink-500 rounded cursor-pointer">
+                    </div>
+                </div>
+
+                <!-- Индикатор текущей фразы для удобства -->
+                <div class="hidden md:block text-[11px] text-gray-500 italic max-w-md truncate">
+                    💡 Клик по слову останавливает поток и открывает интеллектуальный разбор
+                </div>
+
+                <!-- Правая группа: Скорость, Субтитры вкл/выкл -->
+                <div class="flex items-center gap-2">
+                    <!-- Скорость воспроизведения -->
+                    <button onclick="togglePlaybackSpeed()" id="btn-speed"
+                        class="px-2.5 py-1 rounded bg-gray-900 hover:bg-gray-800 border border-gray-800 text-[10px] font-mono text-gray-300 transition cursor-pointer"
+                        title="Скорость воспроизведения">
+                        1.0x
+                    </button>
+
+                    <button onclick="toggleRuSubtitles()" id="btn-toggle-ru"
+                        class="px-2.5 py-1 rounded bg-purple-950 text-purple-300 border border-purple-800 text-[10px] font-bold transition cursor-pointer"
+                        title="Показать/скрыть русский перевод">
+                        RU
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Нижний футер модалки: Список слов текущей сцены -->
+    <div
+        class="w-full max-w-6xl mx-auto mt-4 shrink-0 bg-gray-950 p-4 rounded-xl border border-gray-800 hidden lg:block">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-2">Словарь текущей сцены (Быстрый
+            доступ):</div>
+        <div class="flex flex-wrap gap-2" id="scene-quick-dict">
+            <!-- Генерируется JS -->
+        </div>
+    </div>
+
+    </div>
+
+    <!-- ВСПЛЫВАЮЩИЕ УВЕДОМЛЕНИЯ (Toasts) -->
+    <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ИНТЕРАКТИВНОЕ МОДАЛЬНОЕ ОКНО ДЛЯ ТРЕНИРОВКИ (QUIZ) -->
+    <div id="quiz-modal"
+        class="fixed inset-0 bg-[#0B0E14]/90 backdrop-blur-md z-50 hidden items-center justify-center p-4">
+        <div
+            class="card-glass w-full max-w-md rounded-2xl border border-pink-500/40 p-6 shadow-2xl relative overflow-hidden text-center animate-fade-in">
+            <div class="absolute top-0 inset-x-0 h-1 gradient-bg"></div>
+
+            <button onclick="closeQuiz()"
+                class="absolute top-4 right-4 text-gray-500 hover:text-white transition cursor-pointer">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+
+            <div class="text-xs font-bold text-pink-400 uppercase tracking-widest mb-1">Blitz-Тренировка памяти</div>
+            <h3 class="text-xl font-black text-white mb-6">Как переводится это слово?</h3>
+
+            <div class="my-8 py-6 bg-gray-950 rounded-xl border border-gray-900">
+                <div id="quiz-word" class="text-3xl font-black text-white glow-text-pink break-all">Wort</div>
+            </div>
+
+            <!-- Варианты ответов -->
+            <div class="grid grid-cols-1 gap-3" id="quiz-options">
+                <!-- Варианты генерируются JS -->
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-gray-800/80 flex items-center justify-between text-xs text-gray-500">
+                <span id="quiz-score">Счет: 0</span>
+                <span id="quiz-progress-text">Карточка 1 из 5</span>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ======================================================================= -->
+    <!-- ВСТРОЕННАЯ ЛОГИКА JAVASCRIPT (Vanilla JS)                               -->
+    <!-- ======================================================================= -->
+    <script>
+        /**
+         * =====================================================================
+         * КОНФИГУРАЦИЯ API
+         * =====================================================================
+         * Когда PHP-бэкенд запущен — установите USE_BACKEND = true.
+         * Фронтенд будет загружать субтитры и словарь из /api/*.php.
+         * Когда false — использует встроенные данные-заглушки (для демонстрации).
+         */
+        window.API_CONFIG = window.API_CONFIG || {
+            USE_BACKEND: true,
+            BASE_URL: './api',
+            USER_ID: 1
+        };
+
+        // Настройка эндпоинтов относительно базового URL
+        API_CONFIG.ENDPOINTS = {
+            SUBTITLES: `${API_CONFIG.BASE_URL}/subtitles.php`,
+            DICTIONARY: `${API_CONFIG.BASE_URL}/dictionary.php`,
+            DICT_BATCH: `${API_CONFIG.BASE_URL}/dictionary.php`,
+            USER_WORDS: `${API_CONFIG.BASE_URL}/dictionary.php`,
+            SAVE_WORD: `${API_CONFIG.BASE_URL}/dictionary.php`,
+            DELETE_WORD: `${API_CONFIG.BASE_URL}/dictionary.php`,
+            VIDEOS: `${API_CONFIG.BASE_URL}/videos.php`,
+        };
+
+        /**
+         * УНИВЕРСАЛЬНАЯ ФУНКЦИЯ ЗАПРОСА К API
+         * Обёртка над fetch() с обработкой ошибок, используется всеми модулями.
+         */
+        async function apiRequest(url, options = {}) {
+            try {
+                const resp = await fetch(url, {
+                    headers: { 'Content-Type': 'application/json', ...options.headers },
+                    ...options
+                });
+
+                if (!resp.ok) {
+                    const errorText = await resp.text();
+                    let errorData;
+                    try { errorData = JSON.parse(errorText); } catch (e) { }
+                    console.error('API Error Response:', errorText);
+                    showToast(`Ошибка сервера: ${errorData?.error || resp.statusText}`, 'error');
+                    return null;
+                }
+
+                const data = await resp.json();
+                if (!data.success) {
+                    console.warn('API Logic Error:', data.error);
+                    showToast(data.error || 'Произошла ошибка при выполнении запроса', 'error');
+                    return null;
+                }
+                return data.data;
+            } catch (err) {
+                console.error('Network/Runtime Error:', err);
+                showToast('Ошибка сети. Проверьте подключение к серверу.', 'error');
+                return null;
+            }
+        }
+
+        /**
+         * Загрузка субтитров с бэкенда.
+         * Если бэкенд недоступен — возвращает заглушку.
+         */
+        async function loadSubtitlesFromAPI(videoId) {
+            if (!API_CONFIG.USE_BACKEND) return null; // Используем заглушку
+
+            const url = `${API_CONFIG.ENDPOINTS.SUBTITLES}?video_id=${videoId}`;
+            const data = await apiRequest(url);
+            if (data && data.subtitles) {
+                // Обновляем глобальный массив субтитров данными из сервера
+                videoSubtitlesDB.length = 0;
+                data.subtitles.forEach(s => videoSubtitlesDB.push(s));
+                // Обновляем данные видео
+                if (data.video) {
+                    totalDuration = data.video.duration_sec || 25;
+                    document.getElementById('video-title').innerText = data.video.title_ru;
+                }
+                showToast(`📡 Субтитры загружены с сервера: ${data.subtitles.length} реплик`, 'success');
+                return data;
+            }
+            return null;
+        }
+
+        /**
+         * Загрузка перевода слова с бэкенда.
+         * Если бэкенд недоступен — ищет в локальном словаре.
+         */
+        async function translateWordFromAPI(word) {
+            if (!API_CONFIG.USE_BACKEND) return null; // Используем локальный словарь
+
+            const url = `${API_CONFIG.ENDPOINTS.DICTIONARY}?word=${encodeURIComponent(word)}`;
+            const data = await apiRequest(url);
+            if (data && data.found) {
+                // Кэшируем в локальный словарь для повторных кликов
+                dictionaryDB[word.toLowerCase()] = {
+                    translation: data.translation,
+                    pos: data.pos,
+                    example: data.example_de || ''
+                };
+                return data;
+            }
+            return null;
+        }
+
+        /**
+         * Сохранение слова в личный словарь через API.
+         */
+        async function saveWordToAPI(word, translation, pos, videoId = null) {
+            if (!API_CONFIG.USE_BACKEND) return null;
+
+            const data = await apiRequest(API_CONFIG.ENDPOINTS.SAVE_WORD, {
+                method: 'POST',
+                body: JSON.stringify({
+                    user_id: API_CONFIG.USER_ID,
+                    word, translation, pos,
+                    video_id: videoId
+                })
+            });
+            return data;
+        }
+
+        /**
+         * Загрузка личного словаря пользователя с бэкенда.
+         */
+        async function loadUserWordsFromAPI() {
+            if (!API_CONFIG.USE_BACKEND) return null;
+
+            const url = `${API_CONFIG.ENDPOINTS.USER_WORDS}?action=user_words&user_id=${API_CONFIG.USER_ID}`;
+            const data = await apiRequest(url);
+            if (data && data.words) {
+                userSavedWords = data.words.map(w => ({
+                    id: w.id,
+                    word: w.word_text,
+                    translation: w.translation,
+                    pos: w.part_of_speech || '',
+                    date: new Date(w.created_at).toLocaleDateString('ru-RU')
+                }));
+                renderDictionary();
+                updateDictionaryBadge();
+                return data;
+            }
+            return null;
+        }
+
+        /**
+         * Загрузка списка видео с бэкенда.
+         */
+        async function loadVideosFromAPI() {
+            if (!API_CONFIG.USE_BACKEND) return null;
+
+            const videos = await apiRequest(API_CONFIG.ENDPOINTS.VIDEOS);
+            if (videos) {
+                renderVideoCatalog(videos);
+                renderDashboardVideos(videos.slice(0, 3));
+                return videos;
+            }
+            return null;
+        }
+
+        function renderVideoCatalog(videos) {
+            const container = document.querySelector('#tab-videos .grid');
+            if (!container) return;
+
+            if (videos.length === 0) {
+                container.innerHTML = '<div class="col-span-full text-center py-20 text-gray-500">Видео пока не загружены.</div>';
+                return;
+            }
+
+            container.innerHTML = videos.map(v => `
+                    <div class="card-glass rounded-xl overflow-hidden border border-gray-800 p-4 flex flex-col justify-between group hover:border-purple-500/40 transition-all">
+                        <div>
+                            <div class="aspect-video bg-gray-900 rounded-lg overflow-hidden relative mb-3">
+                                <img src="${v.thumbnail_url || 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=600&auto=format&fit=crop&q=80'}" alt="${v.title_ru}" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity">
+                                <span class="absolute bottom-2 right-2 bg-black/80 text-white text-[10px] font-mono px-1.5 py-0.5 rounded">${Math.floor(v.duration_sec / 60)}:${(v.duration_sec % 60).toString().padStart(2, '0')}</span>
+                            </div>
+                            <span class="text-[10px] font-bold text-pink-400 uppercase tracking-wider block">${v.difficulty} ${v.category || ''}</span>
+                            <h4 class="font-bold text-sm text-white mt-1">${v.title_ru}</h4>
+                            <p class="text-xs text-gray-500 mt-1 line-clamp-2">${v.description_ru || ''}</p>
+                        </div>
+                        <button onclick="openVideoPlayer(${v.id})" class="mt-4 w-full py-2 bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs rounded-lg transition flex items-center justify-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-play"></i> Запустить урок
+                        </button>
+                    </div>
+                `).join('');
+        }
+
+        function renderDashboardVideos(videos) {
+            const container = document.querySelector('#tab-dashboard .grid-cols-1.sm\\:grid-cols-2');
+            if (!container) return;
+
+            // Keep the "Coming soon" card if needed, or just replace all
+            container.innerHTML = videos.map(v => `
+                    <div class="card-glass rounded-xl overflow-hidden border border-gray-800 group hover:border-purple-500/40 transition-all flex flex-col justify-between">
+                        <div class="relative h-40 bg-gray-900 overflow-hidden">
+                            <img src="${v.thumbnail_url || 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=600&auto=format&fit=crop&q=80'}" alt="${v.title_ru}" class="w-full h-full object-cover opacity-70 group-hover:scale-105 group-hover:opacity-90 transition-all duration-500">
+                            <div class="absolute inset-0 bg-gradient-to-t from-[#0B0E14] via-transparent to-transparent"></div>
+                            <span class="absolute top-3 left-3 bg-purple-950/80 border border-purple-500/40 text-purple-300 text-[10px] font-bold px-2 py-0.5 rounded">${v.difficulty}</span>
+                            <div class="absolute bottom-3 right-3 bg-black/80 text-white text-[10px] font-mono px-1.5 py-0.5 rounded">${Math.floor(v.duration_sec / 60)}:${(v.duration_sec % 60).toString().padStart(2, '0')}</div>
+                            <button onclick="openVideoPlayer(${v.id})" class="absolute inset-0 m-auto w-12 h-12 rounded-full bg-pink-500 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all scale-90 group-hover:scale-100 shadow-lg glow-pink cursor-pointer">
+                                <i class="fa-solid fa-play ml-0.5 text-sm"></i>
+                            </button>
+                        </div>
+                        <div class="p-4 flex-1 flex flex-col justify-between">
+                            <div>
+                                <h4 class="font-bold text-sm text-gray-200 group-hover:text-white transition">${v.title_ru}</h4>
+                                <p class="text-xs text-gray-500 mt-1 line-clamp-2">${v.description_ru || ''}</p>
+                            </div>
+                            <div class="mt-4 pt-3 border-t border-gray-800/60 flex items-center justify-between text-[10px] text-gray-400">
+                                <span>Слов: ${v.word_count}</span>
+                                <span class="text-emerald-500 font-medium"><i class="fa-solid fa-check-circle mr-1"></i> Доступно</span>
+                            </div>
+                        </div>
+                    </div>
+                `).join('') + `
+                    <div class="card-glass rounded-xl overflow-hidden border border-gray-900 bg-gray-950/40 p-6 flex flex-col items-center justify-center text-center">
+                        <div class="w-12 h-12 rounded-full bg-gray-900 border border-gray-800 flex items-center justify-center text-gray-600 mb-3">
+                            <i class="fa-solid fa-hourglass-half text-lg"></i>
+                        </div>
+                        <h4 class="font-bold text-xs text-gray-400 uppercase tracking-wider">Новые видеоуроки</h4>
+                        <p class="text-xs text-gray-600 mt-1 max-w-xs">Каждую неделю мы добавляем 3 новых реальных видео.</p>
+                    </div>
+                `;
+        }
+
+        // БИБЛИОТЕКА СЛОВ (Тематические коллекции)
+        const libraryDB = [
+            // Категория: Дом и предметы
+            { word: "einrichten", translation: "обустраивать", pos: "Глагол (hat eingerichtet)", emoji: "🏠", cat: "home" },
+            { word: "das Poster", translation: "плакат", pos: "Существительное", emoji: "🖼️", cat: "home" },
+            { word: "die Kerze", translation: "свеча", pos: "Существительное (-n)", emoji: "🕯️", cat: "home" },
+            { word: "scheußlich", translation: "ужасный", pos: "Прилагательное", emoji: "😱", cat: "home" },
+            { word: "bunt", translation: "разноцветный", pos: "Прилагательное", emoji: "🎨", cat: "home" },
+            { word: "gucken", translation: "смотреть", pos: "Глагол (hat geguckt)", emoji: "👀", cat: "home" },
+            { word: "die Brieftasche", translation: "бумажник", pos: "Существительное (-n)", emoji: "👛", cat: "home" },
+            { word: "das Feuerzeug", translation: "зажигалка", pos: "Существительное (-e)", emoji: "🔥", cat: "home" },
+            { word: "die Kamera", translation: "камера", pos: "Существительное (-s)", emoji: "📷", cat: "home" },
+            { word: "der Bikini", translation: "нижнее бельё / бикини", pos: "Существительное (-s)", emoji: "👙", cat: "home" },
+            { word: "praktisch", translation: "практичный", pos: "Прилагательное", emoji: "🛠️", cat: "home" },
+            { word: "hübsch", translation: "красивый / симпатичный", pos: "Прилагательное", emoji: "✨", cat: "home" },
+            { word: "dick", translation: "толстый", pos: "Прилагательное", emoji: "🍔", cat: "home" },
+            { word: "die Platte", translation: "тарелка / плита", pos: "Существительное (-n)", emoji: "🍽️", cat: "home" },
+            { word: "die Höhe", translation: "высота", pos: "Существительное (-n)", emoji: "🏔️", cat: "home" },
+            { word: "der Zustand", translation: "состояние", pos: "Существительное (¨e)", emoji: "💎", cat: "home" },
+            { word: "die Qualität", translation: "качество", pos: "Существительное (-en)", emoji: "🏆", cat: "home" },
+            { word: "das Besteck", translation: "прибор (столовый)", pos: "Существительное (-e)", emoji: "🍴", cat: "home" },
+            { word: "das Metall", translation: "металл", pos: "Существительное (-e)", emoji: "🔩", cat: "home" },
+            { word: "der Stoff", translation: "ткань", pos: "Существительное (-e)", emoji: "🧵", cat: "home" },
+            { word: "der Rucksack", translation: "рюкзак", pos: "Существительное (¨e)", emoji: "🎒", cat: "home" },
+            { word: "der Hut", translation: "шляпа", pos: "Существительное (¨e)", emoji: "🎩", cat: "home" },
+            { word: "die Liebe", translation: "любовь", pos: "Существительное (Sg.)", emoji: "❤️", cat: "home" },
+            { word: "der Roman", translation: "роман", pos: "Существительное (-e)", emoji: "📚", cat: "home" },
+            { word: "spannend", translation: "увлекательный", pos: "Прилагательное", emoji: "🍿", cat: "home" },
+            { word: "als", translation: "как / когда", pos: "Союз", emoji: "⏳", cat: "home" },
+            { word: "das Stadion", translation: "стадион", pos: "Существительное (Stadien)", emoji: "🏟️", cat: "home" },
+            { word: "der PC", translation: "персональный комп.", pos: "Существительное (-s)", emoji: "💻", cat: "home" },
+            { word: "der Pudding", translation: "пудинг", pos: "Существительное (-s)", emoji: "🍮", cat: "home" },
+            { word: "das Schaufenster", translation: "витрина", pos: "Существительное", emoji: "🛍️", cat: "home" },
+            { word: "vorschlagen", translation: "предлагать", pos: "Глагол (hat vorgeschlagen)", emoji: "💡", cat: "home" },
+            { word: "entfernt", translation: "удалённый", pos: "Прилагательное", emoji: "📍", cat: "home" },
+            { word: "die Statistik", translation: "статистика", pos: "Существительное (-en)", emoji: "📊", cat: "home" },
+            { word: "das Nahrungsmittel", translation: "продукт питания", pos: "Существительное", emoji: "🍎", cat: "home" },
+            { word: "das Gas", translation: "газ", pos: "Существительное (-e)", emoji: "⛽", cat: "home" },
+            { word: "der Kredit", translation: "кредит", pos: "Существительное (-e)", emoji: "💳", cat: "home" },
+            { word: "aufnehmen", translation: "принимать / брать", pos: "Глагол (hat aufgenommen)", emoji: "📥", cat: "home" },
+            { word: "sparen", translation: "экономить", pos: "Глагол (hat gespart)", emoji: "💰", cat: "home" },
+            { word: "manch-", translation: "некоторый", pos: "Местоимение", emoji: "❓", cat: "home" },
+            { word: "die Erinnerung", translation: "воспоминание", pos: "Существительное (-en)", emoji: "🧠", cat: "home" },
+            { word: "der Gedanke", translation: "мысль", pos: "Существительное (-n)", emoji: "💭", cat: "home" },
+            { word: "wertvoll", translation: "ценный", pos: "Прилагательное", emoji: "💎", cat: "home" },
+            { word: "damals", translation: "тогда", pos: "Наречие", emoji: "🕒", cat: "home" },
+            { word: "lieb", translation: "милый", pos: "Прилагательное", emoji: "😊", cat: "home" },
+            { word: "deshalb", translation: "поэтому", pos: "Наречие", emoji: "➡️", cat: "home" },
+            { word: "drin", translation: "внутри", pos: "Наречие", emoji: "📦", cat: "home" },
+
+            // Категория: Спорт и здоровье
+            { word: "bewegen", translation: "двигаться", pos: "Глагол (sich)", emoji: "🏃", cat: "sport" },
+            { word: "interessieren für", translation: "интересоваться", pos: "Глагол (sich)", emoji: "🧐", cat: "sport" },
+            { word: "der Tanz", translation: "танец", pos: "Существительное (¨e)", emoji: "💃", cat: "sport" },
+            { word: "der Basketball", translation: "баскетбол", pos: "Существительное", emoji: "🏀", cat: "sport" },
+            { word: "fühlen", translation: "чувствовать (себя)", pos: "Глагол (sich)", emoji: "❤️", cat: "sport" },
+            { word: "zu wenig", translation: "слишком мало", pos: "Выражение", emoji: "🤏", cat: "sport" },
+            { word: "das Video", translation: "видео", pos: "Существительное (-s)", emoji: "🎥", cat: "sport" },
+            { word: "hinfallen", translation: "падать", pos: "Глагол", emoji: "🤕", cat: "sport" },
+            { word: "die Lust", translation: "желание", pos: "Существительное", emoji: "😍", cat: "sport" },
+            { word: "der Verein", translation: "клуб / общество", pos: "Существительное (-e)", emoji: "🤝", cat: "sport" },
+            { word: "der Versuch", translation: "попытка", pos: "Существительное (-e)", emoji: "🎯", cat: "sport" },
+            { word: "der Meister", translation: "мастер / чемпион", pos: "Существительное", emoji: "🏆", cat: "sport" },
+            { word: "die Sportart", translation: "вид спорта", pos: "Существительное (-en)", emoji: "🏐", cat: "sport" },
+            { word: "die Entspannung", translation: "расслабление / отдых", pos: "Существительное", emoji: "🧘", cat: "sport" },
+            { word: "die Ernährung", translation: "питание", pos: "Существительное", emoji: "🥗", cat: "sport" },
+            { word: "die Bewegung", translation: "движение", pos: "Существительное (-en)", emoji: "🏃‍♂️", cat: "sport" },
+            { word: "fit", translation: "в форме", pos: "Прилагательное", emoji: "💪", cat: "sport" },
+            { word: "der Spaziergang", translation: "прогулка", pos: "Существительное (¨e)", emoji: "🌳", cat: "sport" },
+            { word: "verabreden mit", translation: "договариваться", pos: "Глагол (sich)", emoji: "🤝", cat: "sport" },
+            { word: "aus·ruhen", translation: "отдыхать", pos: "Глагол (sich)", emoji: "🛌", cat: "sport" },
+            { word: "ernähren", translation: "питаться", pos: "Глагол (sich)", emoji: "🍎", cat: "sport" },
+            { word: "ärgern (über)", translation: "злиться", pos: "Глагол (sich)", emoji: "😡", cat: "sport" },
+            { word: "schminken", translation: "краситься", pos: "Глагол (sich)", emoji: "💄", cat: "sport" },
+            { word: "rasieren", translation: "бриться", pos: "Глагол (sich)", emoji: "🪒", cat: "sport" },
+            { word: "um·ziehen", translation: "переодеваться", pos: "Глагол (sich)", emoji: "👕", cat: "sport" },
+            { word: "kämmen", translation: "причесываться", pos: "Глагол (sich)", emoji: "🪮", cat: "sport" },
+            { word: "waschen", translation: "мыться", pos: "Глагол (sich)", emoji: "🧼", cat: "sport" },
+            { word: "beeilen", translation: "торопиться", pos: "Глагол (sich)", emoji: "🏃💨", cat: "sport" },
+            { word: "konzentrieren (auf)", translation: "концентрироваться", pos: "Глагол (sich)", emoji: "🎯", cat: "sport" },
+            { word: "beschweren (über)", translation: "жаловаться", pos: "Глагол (sich)", emoji: "🗣️", cat: "sport" },
+            { word: "überhaupt", translation: "вообще / совсем", pos: "Наречие", emoji: "🤷", cat: "sport" },
+            { word: "die Zeitschrift", translation: "журнал", pos: "Существительное (-en)", emoji: "📖", cat: "sport" },
+            { word: "die Geschichte", translation: "история", pos: "Существительное", emoji: "🏰", cat: "sport" },
+            { word: "das Theater", translation: "театр", pos: "Существительное", emoji: "🎭", cat: "sport" },
+            { word: "die Nachrichten", translation: "новости", pos: "Существительное (Pl.)", emoji: "📺", cat: "sport" },
+            { word: "die Weltmeisterschaft", translation: "чемпионат мира", pos: "Существительное (-en)", emoji: "🌍🏆", cat: "sport" },
+            { word: "die Wettervorhersage", translation: "прогноз погоды", pos: "Существительное (-n)", emoji: "☀️🌧️", cat: "sport" },
+            { word: "die Mannschaft", translation: "команда", pos: "Существительное (-en)", emoji: "👥", cat: "sport" },
+            { word: "der Besuch", translation: "визит / посещение", pos: "Существительное (-e)", emoji: "🚪", cat: "sport" },
+            { word: "kümmern um", translation: "заботиться о", pos: "Глагол (sich)", emoji: "🤗", cat: "sport" },
+            { word: "träumen von", translation: "мечтать о", pos: "Глагол", emoji: "☁️", cat: "sport" },
+            { word: "die Angst", translation: "страх", pos: "Существительное (¨e)", emoji: "😨", cat: "sport" },
+            { word: "ehrlich", translation: "честный / честно", pos: "Прилагательное", emoji: "😇", cat: "sport" },
+            { word: "das Gold", translation: "золото", pos: "Существительное", emoji: "🥇", cat: "sport" },
+            { word: "die Saison", translation: "сезон", pos: "Существительное (-s)", emoji: "📅", cat: "sport" },
+            { word: "erinnern an", translation: "вспоминать о", pos: "Глагол (sich)", emoji: "🧠", cat: "sport" },
+            { word: "denken an", translation: "думать о", pos: "Глагол", emoji: "🤔", cat: "sport" },
+            { word: "die Ferien", translation: "каникулы", pos: "Существительное (Pl.)", emoji: "🏖️", cat: "sport" },
+            { word: "die Gymnastik", translation: "гимнастика", pos: "Существительное", emoji: "🤸", cat: "sport" },
+            { word: "das Tischtennis", translation: "настольный теннис", pos: "Существительное", emoji: "🏓", cat: "sport" },
+            { word: "der Volleyball", translation: "волейбол", pos: "Существительное", emoji: "🏐", cat: "sport" },
+            { word: "die Fitness", translation: "фитнес", pos: "Существительное", emoji: "🏋️", cat: "sport" },
+            { word: "der Beitrag", translation: "взнос", pos: "Существительное (¨e)", emoji: "💸", cat: "sport" },
+            { word: "betragen", translation: "составлять (сумму)", pos: "Глагол", emoji: "🧮", cat: "sport" },
+            { word: "die Gruppe", translation: "группа", pos: "Существительное (-n)", emoji: "👨‍👩‍👧‍👦", cat: "sport" },
+            { word: "die Ermäßigung", translation: "скидка", pos: "Существительное (-en)", emoji: "🏷️", cat: "sport" },
+            { word: "kostenlos", translation: "бесплатно", pos: "Прилагательное", emoji: "🆓", cat: "sport" },
+            { word: "der Azubi", translation: "стажер", pos: "Существительное (-s)", emoji: "👷", cat: "sport" },
+            { word: "zusätzlich", translation: "дополнительно", pos: "Наречие", emoji: "➕", cat: "sport" },
+            { word: "aktiv", translation: "активный", pos: "Прилагательное", emoji: "⚡", cat: "sport" },
+            { word: "joggen", translation: "бегать трусцой", pos: "Глагол", emoji: "🏃‍♀️", cat: "sport" },
+            { word: "halten", translation: "держаться / оставаться", pos: "Глагол (sich)", emoji: "⚓", cat: "sport" },
+            { word: "häufig", translation: "часто", pos: "Наречие", emoji: "🔄", cat: "sport" },
+            { word: "die Ursache", translation: "причина", pos: "Существительное (-n)", emoji: "🔍", cat: "sport" },
+            { word: "die Krankheit", translation: "болезнь", pos: "Существительное (-en)", emoji: "🤒", cat: "sport" },
+            { word: "der Bildschirm", translation: "экран", pos: "Существительное (-e)", emoji: "🖥️", cat: "sport" },
+            { word: "der Körper", translation: "тело", pos: "Существительное", emoji: "👤", cat: "sport" },
+            { word: "außerdem", translation: "кроме того", pos: "Наречие", emoji: "📎", cat: "sport" },
+            { word: "die Luft", translation: "воздух", pos: "Существительное", emoji: "🌬️", cat: "sport" },
+            { word: "die Untersuchung", translation: "обследование", pos: "Существительное (-en)", emoji: "🩺", cat: "sport" },
+            { word: "schaffen", translation: "справиться / успеть", pos: "Глагол", emoji: "✅", cat: "sport" },
+            { word: "preiswert", translation: "выгодный по цене", pos: "Прилагательное", emoji: "💸", cat: "sport" },
+            { word: "laufen", translation: "бегать / идти", pos: "Глагол", emoji: "🏃", cat: "sport" },
+            { word: "der Trend", translation: "тренд", pos: "Существительное (-s)", emoji: "📈", cat: "sport" },
+            { word: "der Spielplatz", translation: "игровая площадка", pos: "Существительное (¨e)", emoji: "🛝", cat: "sport" },
+            { word: "extra", translation: "отдельно / специально", pos: "Наречие", emoji: "🎁", cat: "sport" },
+            { word: "flexibel", translation: "гибкий", pos: "Прилагательное", emoji: "🥨", cat: "sport" },
+            { word: "die Umwelt", translation: "окружающая среда", pos: "Существительное", emoji: "🌍", cat: "sport" },
+            { word: "die Krankenkasse", translation: "страховая касса", pos: "Существительное (-n)", emoji: "🏥", cat: "sport" },
+            { word: "beliebt", translation: "популярный", pos: "Прилагательное", emoji: "⭐", cat: "sport" },
+            { word: "die Strecke", translation: "дистанция", pos: "Существительное (-n)", emoji: "🛣️", cat: "sport" },
+            { word: "klar", translation: "ясный / конечно", pos: "Прилагательное", emoji: "💡", cat: "sport" },
+            { word: "übertreiben", translation: "преувеличивать", pos: "Глагол", emoji: "🔍", cat: "sport" },
+            { word: "selbstverständlich", translation: "само собой разумеется", pos: "Выражение", emoji: "🤝", cat: "sport" }
+        ];
+
+        /**
+         * =====================================================================
+         * ЛОКАЛЬНЫЕ ДАННЫЕ-ЗАГЛУШКИ (Используются когда USE_BACKEND = false)
+         * Полностью совместимы с форматом, который возвращает PHP API.
+         * =====================================================================
+         */
+        const dictionaryDB = {
+            "hallo": { translation: "Привет", pos: "Междометие", example: "Hallo, wie geht es dir?" },
+            "wie": { translation: "как", pos: "Наречие / Вопросительное слово", example: "Wie heißt du?" },
+            "geht": { translation: "идет / поживает", pos: "Глагол (gehen)", example: "Es geht mir gut." },
+            "es": { translation: "оно / это", pos: "Местоимение", example: "Es ist kalt heute." },
+            "dir": { translation: "тебе", pos: "Местоимение (Dativ)", example: "Ich helfe dir." },
+            "willkommen": { translation: "Добро пожаловать", pos: "Прилагательное / Приветствие", example: "Willkommen in Berlin!" },
+            "zurück": { translation: "назад / обратно", pos: "Наречие", example: "Komm bald zurück!" },
+            "bei": { translation: "у / при / в", pos: "Предлог (с Dativ)", example: "Er arbeitet bei Siemens." },
+            "deutschblitz": { translation: "Немецкая молния (Название платформы)", pos: "Существительное", example: "Deutschblitz ist fantastisch." },
+            "begeistert": { translation: "в восторге, воодушевленный", pos: "Прилагательное", example: "Ich bin begeistert!" },
+            "ich": { translation: "я", pos: "Местоимение", example: "Ich lerne Deutsch." },
+            "bin": { translation: "есть (я)", pos: "Глагол (sein)", example: "Ich bin bereit." },
+            "absolut": { translation: "абсолютно, совершенно", pos: "Наречие", example: "Das ist absolut richtig." },
+            "von": { translation: "от / о / из", pos: "Предлог", example: "Das Buch von Anna." },
+            "diesem": { translation: "этом / этому", pos: "Указательное местоимение", example: "In diesem Moment." },
+            "film": { translation: "фильм", pos: "Существительное (der)", example: "Der Film ist spannend." },
+            "guten": { translation: "добрый / хороший", pos: "Прилагательное", example: "Guten Morgen!" },
+            "morgen": { translation: "утро / завтра", pos: "Существительное (der) / Наречие", example: "Morgen früh." },
+            "einen": { translation: "один / какой-то", pos: "Артикль (Akkusativ)", example: "Ich habe einen Hund." },
+            "kaffee": { translation: "кофе", pos: "Существительное (der)", example: "Ich trinke Kaffee schwarz." },
+            "bitte": { translation: "пожалуйста", pos: "Частица / Междометие", example: "Einen Kaffee, bitte." },
+            "gerne": { translation: "с удовольствием, охотно", pos: "Наречие", example: "Sehr gerne!" },
+            "mit": { translation: "с / вместе с", pos: "Предлог (с Dativ)", example: "Kaffee mit Milch." },
+            "milch": { translation: "молоко", pos: "Существительное (die)", example: "Heiße Milch." },
+            "und": { translation: "и", pos: "Союз", example: "Du und ich." },
+            "zucker": { translation: "сахар", pos: "Существительное (der)", example: "Ohne Zucker, bitte." },
+            "macht": { translation: "делает", pos: "Глагол (machen)", example: "Das macht Spaß!" },
+            "sprache": { translation: "язык / речь", pos: "Существительное (die)", example: "Die deutsche Sprache." },
+            "lernen": { translation: "учить / изучать", pos: "Глагол", example: "Ich will Deutsch lernen." },
+            "fantastisch": { translation: "фантастически / потрясающе", pos: "Прилагательное", example: "Das ist fantastisch!" }
+        };
+
+        /**
+         * Субтитры видеоурока.
+         * Формат идентичен JSON, который возвращает GET /api/subtitles.php
+         */
+        const videoSubtitlesDB = [
+            { time: 0.0, duration: 2.0, text_de: "Willkommen bei Deutschblitz!", text_ru: "Добро пожаловать в Deutschblitz!" },
+            { time: 2.5, duration: 3.5, text_de: "Hallo, wie geht es dir?", text_ru: "Привет, как дела?" },
+            { time: 6.5, duration: 4.0, text_de: "Guten Morgen! Einen Kaffee, bitte.", text_ru: "Доброе утро! Один кофе, пожалуйста." },
+            { time: 11.0, duration: 4.0, text_de: "Gerne! Mit Milch und Zucker?", text_ru: "С удовольствием! С молоком и сахаром?" },
+            { time: 15.5, duration: 4.0, text_de: "Ich bin absolut begeistert von diesem Film!", text_ru: "Я в полном восторге от этого фильма!" },
+            { time: 20.0, duration: 5.0, text_de: "Deutschblitz macht Sprache lernen fantastisch.", text_ru: "Deutschblitz делает изучение языка фантастическим." }
+        ];
+
+        // Персональный список сохраненных слов пользователя
+        let userSavedWords = [
+            { word: "begeistert", translation: "в восторге, воодушевленный", pos: "Прилагательное", date: "Сегодня" },
+            { word: "Kaffee", translation: "кофе", pos: "Существительное (der)", date: "Вчера" },
+            { word: "gerne", translation: "с удовольствием", pos: "Наречие", date: "Вчера" }
+        ];
+
+        // Глобальные переменные состояния плеера
+        let isPlaying = false;
+        let currentTime = 0;
+        let totalDuration = 25; // Секунд в симуляторе
+        let playbackSpeed = 1.0;
+        let showRuSubs = true;
+        let activeSubtitleIndex = -1;
+        let currentTooltipWordData = null;
+        let useSimulatorMode = true; // По умолчанию используем красивый симулятор, чтобы не зависеть от загрузки сети
+        let animationFrameId = null;
+
+        // Элементы DOM
+        const mainVideoDOM = document.getElementById('main-video');
+        const videoCanvasDOM = document.getElementById('video-canvas');
+        const subsDeDOM = document.getElementById('subtitles-de-container');
+        const subsRuDOM = document.getElementById('subtitles-ru-container');
+        const tooltipDOM = document.getElementById('word-tooltip');
+
+        /**
+         * ИНИЦИАЛИЗАЦИЯ ПРИЛОЖЕНИЯ
+         */
+        document.addEventListener('DOMContentLoaded', () => {
+            // Применяем данные пользователя из конфига
+            if (window.API_CONFIG) {
+                const nameDisplay = document.getElementById('user-name-display');
+                const welcomeName = document.getElementById('welcome-name');
+                const statusDisplay = document.getElementById('user-status-display');
+                const avatarImg = document.getElementById('user-avatar-img');
+
+                if (nameDisplay) nameDisplay.innerText = API_CONFIG.USER_NAME || 'Гость';
+                if (welcomeName) welcomeName.innerText = API_CONFIG.USER_NAME ? API_CONFIG.USER_NAME.split(' ')[0].toUpperCase() + '!' : 'ZURÜCK!';
+                if (statusDisplay) statusDisplay.innerText = API_CONFIG.IS_PREMIUM ? 'PRO Account' : 'Student';
+                if (avatarImg && API_CONFIG.USER_AVATAR) avatarImg.src = API_CONFIG.USER_AVATAR;
+
+                if (API_CONFIG.IS_TEACHER) {
+                    const btnDash = document.getElementById('teacher-add-video-btn-dash');
+                    const btnCat = document.getElementById('teacher-add-video-btn-catalog');
+                    if (btnDash) btnDash.classList.remove('hidden');
+                    if (btnCat) btnCat.classList.remove('hidden');
+                }
+            }
+
+            // Инициализация данных с бэкенда
+            if (API_CONFIG.USE_BACKEND) {
+                loadUserWordsFromAPI();
+                loadVideosFromAPI();
+            } else {
+                renderDictionary();
+                updateDictionaryBadge();
+            }
+
+            buildSceneQuickDict();
+            setupCanvasSimulator();
+
+            // Закрытие тултипа при клике вне его
+            document.addEventListener('click', (e) => {
+                if (!tooltipDOM.contains(e.target) && !e.target.classList.contains('interactive-word')) {
+                    hideTooltip();
+                }
+            });
+
+            // Подключение реального видео таймера на случай переключения режима
+            mainVideoDOM.addEventListener('timeupdate', () => {
+                if (!useSimulatorMode) {
+                    currentTime = mainVideoDOM.currentTime;
+                    totalDuration = mainVideoDOM.duration || 25;
+                    updatePlayerUI();
+                    checkSubtitles();
+                }
+            });
+
+            mainVideoDOM.addEventListener('ended', () => {
+                isPlaying = false;
+                document.getElementById('icon-play-pause').className = "fa-solid fa-play ml-0.5 text-sm";
+            });
+
+            // Горячие клавиши для плеера (Пробел — пауза)
+            document.addEventListener('keydown', (e) => {
+                const modal = document.getElementById('video-modal');
+                if (!modal.classList.contains('hidden') && e.code === 'Space' && e.target.tagName !== 'INPUT') {
+                    e.preventDefault();
+                    togglePlayPause();
+                }
+            });
+        });
+
+        /**
+         * ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК БОКОВОГО МЕНЮ
+         */
+        function switchTab(tabId) {
+            // Скрыть все вкладки
+            document.querySelectorAll('[id^="tab-"]').forEach(el => el.classList.add('hidden'));
+
+            if (tabId === 'library') {
+                renderLibrary();
+            }
+
+            // Сбросить активные стили бокового меню
+            const navBtns = document.querySelectorAll('.nav-btn');
+            navBtns.forEach(btn => {
+                btn.className = "nav-btn group relative flex flex-col items-center gap-1.5 py-3 w-full rounded-xl text-gray-500 hover:text-gray-200 hover:bg-gray-900/50 transition-all cursor-pointer";
+                const bar = btn.querySelector('span.absolute');
+                if (bar) bar.className = "absolute left-0 w-1 h-0 bg-purple-500 rounded-r-full transition-all";
+            });
+
+            // Показать выбранную вкладку
+            const targetTab = document.getElementById(`tab-${tabId}`);
+            if (targetTab) {
+                targetTab.classList.remove('hidden');
+            }
+
+            // Установить красивое свечение на активную кнопку
+            const activeBtn = document.getElementById(`nav-${tabId}`);
+            if (activeBtn) {
+                activeBtn.className = "nav-btn group relative flex flex-col items-center gap-1.5 py-3 w-full rounded-xl bg-purple-950/30 text-white glow-purple border border-purple-500/30 transition-all cursor-pointer";
+                const bar = activeBtn.querySelector('span.absolute');
+                if (bar) bar.className = "absolute left-0 w-1 h-6 bg-purple-500 rounded-r-full";
+            }
+
+            // Прокрутка наверх
+            const mainContent = document.getElementById('main-content');
+            if (mainContent) mainContent.scrollTop = 0;
+
+            // ДИНАМИЧЕСКАЯ ЗАГРУЗКА
+            if (tabId === 'dictionary') loadUserWordsFromAPI();
+            if (tabId === 'videos') loadVideosFromAPI();
+        }
+
+        /**
+         * =====================================================================
+         * ОСНОВНАЯ ЛОГИКА ВИДЕОПЛЕЕРА И СУБТИТРОВ (ШАГ 2 ПО ТЗ)
+         * =====================================================================
+         */
+
+        // Открыть плеер (с опциональной загрузкой данных из PHP API)
+        async function openVideoPlayer(videoKey) {
+            document.getElementById('video-modal').classList.remove('hidden');
+            document.getElementById('video-modal').style.display = 'flex';
+
+            // Сброс времени
+            currentTime = 0;
+            activeSubtitleIndex = -1;
+            hideTooltip();
+
+            // ── Попытка загрузить субтитры с бэкенда ────────────────
+            // videoKey может быть slug ('sintel') или числовым ID (1)
+            const videoId = typeof videoKey === 'number' ? videoKey : 1;
+            const apiResult = await loadSubtitlesFromAPI(videoId);
+
+            if (apiResult) {
+                // Данные загружены с сервера — обновляем быстрый словарь
+                buildSceneQuickDict();
+            }
+            // Если API недоступен — используются заглушки (videoSubtitlesDB)
+
+            if (useSimulatorMode) {
+                isPlaying = true;
+                document.getElementById('icon-play-pause').className = "fa-solid fa-pause text-sm";
+            } else {
+                mainVideoDOM.currentTime = 0;
+                mainVideoDOM.play().then(() => {
+                    isPlaying = true;
+                    document.getElementById('icon-play-pause').className = "fa-solid fa-pause text-sm";
+                }).catch(() => {
+                    // Автоплей заблокирован браузером
+                    isPlaying = false;
+                    document.getElementById('icon-play-pause').className = "fa-solid fa-play ml-0.5 text-sm";
+                    showToast("Нажмите Play для старта видео", "info");
+                });
+            }
+
+            updatePlayerUI();
+            checkSubtitles();
+            showToast("🎬 Плеер запущен. Кликайте на слова для перевода!", "success");
+        }
+
+        // Закрыть плеер
+        function closeVideoPlayer() {
+            document.getElementById('video-modal').classList.add('hidden');
+            document.getElementById('video-modal').style.display = 'none';
+            isPlaying = false;
+            if (!useSimulatorMode) {
+                mainVideoDOM.pause();
+            }
+            hideTooltip();
+        }
+
+        // Переключение режимов: Симулятор (Canvas) <-> Реальное видео (MP4)
+        function toggleVideoSourceMode() {
+            useSimulatorMode = !useSimulatorMode;
+            const modeBtnText = document.getElementById('source-mode-text');
+
+            isPlaying = false;
+            document.getElementById('icon-play-pause').className = "fa-solid fa-play ml-0.5 text-sm";
+            hideTooltip();
+
+            if (useSimulatorMode) {
+                mainVideoDOM.pause();
+                mainVideoDOM.classList.add('hidden');
+                videoCanvasDOM.classList.remove('hidden');
+                document.getElementById('canvas-overlay-text').classList.remove('hidden');
+                modeBtnText.innerText = "Режим: Симулятор";
+                showToast("Включен визуальный симулятор сцен (Без лагов)", "info");
+            } else {
+                videoCanvasDOM.classList.add('hidden');
+                document.getElementById('canvas-overlay-text').classList.add('hidden');
+                mainVideoDOM.classList.remove('hidden');
+                modeBtnText.innerText = "Режим: Реальное видео";
+                showToast("Включен поток MP4. Возможна буферизация", "info");
+            }
+        }
+
+        // Play / Pause
+        function togglePlayPause() {
+            isPlaying = !isPlaying;
+            const icon = document.getElementById('icon-play-pause');
+
+            if (isPlaying) {
+                icon.className = "fa-solid fa-pause text-sm";
+                hideTooltip(); // Скрываем тултип при продолжении воспроизведения
+
+                if (!useSimulatorMode) {
+                    mainVideoDOM.play();
+                }
+            } else {
+                icon.className = "fa-solid fa-play ml-0.5 text-sm";
+                if (!useSimulatorMode) {
+                    mainVideoDOM.pause();
+                }
+            }
+        }
+
+        // Пропуск времени (Skip)
+        function skipTime(seconds) {
+            currentTime = Math.max(0, Math.min(totalDuration, currentTime + seconds));
+            if (!useSimulatorMode) {
+                mainVideoDOM.currentTime = currentTime;
+            }
+            updatePlayerUI();
+            checkSubtitles();
+            hideTooltip();
+        }
+
+        // Клик по таймлайну
+        function seekVideo(event) {
+            const rect = event.currentTarget.getBoundingClientRect();
+            const clickX = event.clientX - rect.left;
+            const percentage = clickX / rect.width;
+
+            currentTime = percentage * totalDuration;
+            if (!useSimulatorMode) {
+                mainVideoDOM.currentTime = currentTime;
+            }
+            updatePlayerUI();
+            checkSubtitles();
+            hideTooltip();
+        }
+
+        // Изменение скорости
+        function togglePlaybackSpeed() {
+            const speeds = [1.0, 1.25, 1.5, 0.75];
+            const currentIndex = speeds.indexOf(playbackSpeed);
+            playbackSpeed = speeds[(currentIndex + 1) % speeds.length];
+
+            document.getElementById('btn-speed').innerText = `${playbackSpeed}x`;
+            mainVideoDOM.playbackRate = playbackSpeed;
+            showToast(`Скорость: ${playbackSpeed}x`, 'info');
+        }
+
+        // Вкл/Выкл русских субтитров
+        function toggleRuSubtitles() {
+            showRuSubs = !showRuSubs;
+            const btn = document.getElementById('btn-toggle-ru');
+
+            if (showRuSubs) {
+                btn.className = "px-2.5 py-1 rounded bg-purple-950 text-purple-300 border border-purple-800 text-[10px] font-bold transition cursor-pointer";
+                subsRuDOM.style.opacity = "1";
+            } else {
+                btn.className = "px-2.5 py-1 rounded bg-gray-900 text-gray-500 border border-gray-800 text-[10px] font-bold transition cursor-pointer";
+                subsRuDOM.style.opacity = "0";
+            }
+        }
+
+        // Громкость / Mute
+        function toggleMute() {
+            const slider = document.getElementById('volume-slider');
+            const icon = document.getElementById('icon-volume');
+            if (slider.value > 0) {
+                slider.dataset.lastVal = slider.value;
+                slider.value = 0;
+                icon.className = "fa-solid fa-volume-xmark text-red-500";
+            } else {
+                slider.value = slider.dataset.lastVal || 0.8;
+                icon.className = "fa-solid fa-volume-high";
+            }
+            changeVolume(slider.value);
+        }
+
+        function changeVolume(val) {
+            mainVideoDOM.volume = val;
+            const icon = document.getElementById('icon-volume');
+            if (val == 0) icon.className = "fa-solid fa-volume-xmark text-red-500";
+            else if (val < 0.5) icon.className = "fa-solid fa-volume-low";
+            else icon.className = "fa-solid fa-volume-high";
+        }
+
+        /**
+         * ГЛАВНАЯ ФИЧА: Проверка текущего времени и вывод субтитров с разбиением на <span>
+         */
+        function checkSubtitles() {
+            // Ищем подходящий субтитр
+            let foundIndex = -1;
+            for (let i = 0; i < videoSubtitlesDB.length; i++) {
+                const sub = videoSubtitlesDB[i];
+                if (currentTime >= sub.time && currentTime <= (sub.time + sub.duration)) {
+                    foundIndex = i;
+                    break;
+                }
+            }
+
+            // Если субтитр сменился
+            if (foundIndex !== activeSubtitleIndex) {
+                activeSubtitleIndex = foundIndex;
+
+                if (foundIndex !== -1) {
+                    const currentSub = videoSubtitlesDB[foundIndex];
+
+                    // Выводим русский перевод целиком
+                    subsRuDOM.innerText = currentSub.text_ru;
+                    subsRuDOM.style.opacity = showRuSubs ? "1" : "0";
+
+                    // ГЛАВНАЯ ФИЧА: Разбиваем немецкую строку на отдельные слова
+                    // Удаляем знаки препинания для поиска в словаре, но сохраняем для отображения
+                    subsDeDOM.innerHTML = "";
+                    const words = currentSub.text_de.split(" ");
+
+                    words.forEach((wordStr, idx) => {
+                        // Очищаем слово от знаков для ключа словаря
+                        const cleanWord = wordStr.replace(/[.,!?":;()]/g, "");
+
+                        const span = document.createElement('span');
+                        span.className = "interactive-word";
+                        span.innerText = wordStr;
+                        span.dataset.clean = cleanWord;
+                        span.dataset.index = idx;
+
+                        // Добавляем событие клика по слову
+                        span.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            handleWordClick(span, cleanWord, e);
+                        });
+
+                        subsDeDOM.appendChild(span);
+                    });
+                } else {
+                    // Пауза между репликами
+                    subsDeDOM.innerHTML = '<span class="text-gray-700 text-sm italic">[Музыка / Пауза в диалоге]</span>';
+                    subsRuDOM.style.opacity = "0";
+                }
+            }
+        }
+
+        /**
+         * ОБРАБОТЧИК КЛИКА ПО НЕМЕЦКОМУ СЛОВУ (ГЛАВНАЯ ФИЧА ПО ТЗ)
+         */
+        async function handleWordClick(spanElement, cleanWord, event) {
+            // 1. Видео автоматически ставится на паузу
+            const autopauseSetting = document.getElementById('setting-autopause').checked;
+            if (autopauseSetting && isPlaying) {
+                isPlaying = false;
+                document.getElementById('icon-play-pause').className = "fa-solid fa-play ml-0.5 text-sm";
+                if (!useSimulatorMode) {
+                    mainVideoDOM.pause();
+                }
+            }
+
+            // Сброс предыдущего активного слова
+            document.querySelectorAll('.interactive-word').forEach(el => el.classList.remove('active-word'));
+            spanElement.classList.add('active-word');
+
+            // 2. Поиск перевода: сначала локальный кэш, потом API
+            const searchKey = cleanWord.toLowerCase();
+            let wordData = dictionaryDB[searchKey];
+
+            // Если слова нет в локальном кэше — запрашиваем у PHP API
+            if (!wordData && API_CONFIG.USE_BACKEND) {
+                const apiWord = await translateWordFromAPI(cleanWord);
+                if (apiWord) {
+                    wordData = {
+                        translation: apiWord.translation,
+                        pos: apiWord.pos,
+                        example: apiWord.example_de || ''
+                    };
+                }
+            }
+
+            // Если слова нет в базе, создаем элегантный авто-перевод по умолчанию
+            if (!wordData) {
+                wordData = {
+                    translation: "[Перевод уточняется]",
+                    pos: "Слово из текста",
+                    example: `... ${cleanWord} ...`
+                };
+            }
+
+            currentTooltipWordData = {
+                word: cleanWord,
+                translation: wordData.translation,
+                pos: wordData.pos
+            };
+
+            // 3. Заполнение данных Tooltip
+            document.getElementById('tooltip-word').innerText = cleanWord;
+            document.getElementById('tooltip-pos').innerText = wordData.pos;
+            document.getElementById('tooltip-translation').innerText = wordData.translation;
+
+            // Проверка, добавлено ли уже слово
+            const isSaved = userSavedWords.some(item => item.word.toLowerCase() === cleanWord.toLowerCase());
+            const addBtn = document.getElementById('tooltip-add-btn');
+            if (isSaved) {
+                addBtn.innerHTML = '<i class="fa-solid fa-check text-emerald-400"></i><span>Уже в словаре</span>';
+                addBtn.className = "w-full py-1.5 bg-emerald-950/50 text-emerald-300 border border-emerald-800/50 rounded-lg text-[10px] font-bold cursor-default flex items-center justify-center gap-1.5";
+                addBtn.disabled = true;
+            } else {
+                addBtn.innerHTML = '<i class="fa-solid fa-bookmark text-pink-400"></i><span>Сохранить в словарь</span>';
+                addBtn.className = "w-full py-1.5 bg-purple-950 hover:bg-pink-600 text-purple-200 hover:text-white border border-purple-800 rounded-lg text-[10px] font-bold transition flex items-center justify-center gap-1.5 cursor-pointer";
+                addBtn.disabled = false;
+            }
+
+            // 4. Позиционирование Tooltip (аккуратное, рядом со словом)
+            tooltipDOM.classList.remove('opacity-0', 'pointer-events-none');
+            tooltipDOM.classList.add('opacity-100', 'pointer-events-auto');
+            tooltipDOM.style.transform = 'scale(1)';
+
+            // Расчет координат
+            const rect = spanElement.getBoundingClientRect();
+            const tooltipRect = tooltipDOM.getBoundingClientRect();
+
+            let topPos = rect.top - tooltipRect.height - 12;
+            let leftPos = rect.left + (rect.width / 2) - (tooltipRect.width / 2);
+
+            // Если тултип уходит за верхний край экрана — показываем его СНИЗУ от слова
+            if (topPos < 20) {
+                topPos = rect.bottom + 12;
+            }
+
+            // Если уходит за боковые края
+            const margin = 16;
+            if (leftPos < margin) {
+                leftPos = margin;
+            } else if ((leftPos + tooltipRect.width) > (window.innerWidth - margin)) {
+                leftPos = window.innerWidth - tooltipRect.width - margin;
+            }
+
+            tooltipDOM.style.top = `${topPos}px`;
+            tooltipDOM.style.left = `${leftPos}px`;
+
+            // Автоматическая озвучка слова при клике (премиум фича)
+            speakWord(cleanWord);
+        }
+
+        // Скрыть Tooltip
+        function hideTooltip() {
+            tooltipDOM.classList.add('opacity-0', 'pointer-events-none');
+            tooltipDOM.classList.remove('opacity-100', 'pointer-events-auto');
+            tooltipDOM.style.transform = 'scale(0.95)';
+            document.querySelectorAll('.interactive-word').forEach(el => el.classList.remove('active-word'));
+        }
+
+        /**
+         * ОЗВУЧКА СЛОВ (Web Speech API)
+         */
+        function speakWord(wordText) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel(); // Сброс очереди
+                const utterance = new SpeechSynthesisUtterance(wordText);
+                utterance.lang = 'de-DE'; // Немецкое произношение
+                utterance.rate = 0.9; // Чуть медленнее для обучения
+                window.speechSynthesis.speak(utterance);
+            } else {
+                showToast("Ваш браузер не поддерживает синтез речи", "error");
+            }
+        }
+
+        function speakCurrentTooltipWord() {
+            const word = document.getElementById('tooltip-word').innerText;
+            speakWord(word);
+        }
+
+        // Изменение размера шрифта субтитров из настроек
+        function updateSubtitleSize() {
+            const selectVal = document.getElementById('setting-fontsize').value;
+            subsDeDOM.className = `${selectVal} font-black tracking-wide leading-relaxed max-w-4xl drop-shadow-lg select-none min-h-[3rem] transition-all duration-300`;
+        }
+
+
+        /**
+         * =====================================================================
+         * СИМУЛЯТОР СЦЕН НА CANVAS (Защита от сетевых сбоев)
+         * =====================================================================
+         */
+        function setupCanvasSimulator() {
+            const ctx = videoCanvasDOM.getContext('2d');
+            let frameCount = 0;
+
+            function renderCanvasLoop() {
+                // Обновляем таймер, если воспроизведение идет
+                if (isPlaying && useSimulatorMode) {
+                    currentTime += 0.03 * playbackSpeed;
+                    if (currentTime >= totalDuration) {
+                        currentTime = 0; // Зацикливаем
+                    }
+                    updatePlayerUI();
+                    checkSubtitles();
+                }
+
+                // Рисуем красивый анимированный фон (Имитация видео-сцены)
+                frameCount++;
+
+                // Размеры
+                const w = videoCanvasDOM.width = videoCanvasDOM.clientWidth || 800;
+                const h = videoCanvasDOM.height = videoCanvasDOM.clientHeight || 450;
+
+                // Глубокий градиентный фон
+                const gradient = ctx.createLinearGradient(0, 0, w, h);
+                gradient.addColorStop(0, '#0f172a');
+                gradient.addColorStop(0.5, '#1e1b4b');
+                gradient.addColorStop(1, '#31102f');
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, w, h);
+
+                // Рисуем абстрактные пульсирующие элементы (Имитация говорящих персонажей в кафе)
+                // Персонаж 1 (Слева)
+                const p1Y = h * 0.6 + Math.sin(frameCount * 0.05) * 5;
+                ctx.fillStyle = '#c084fc';
+                ctx.beginPath();
+                ctx.arc(w * 0.3, p1Y, w * 0.08, 0, Math.PI * 2);
+                ctx.fill();
+                // Свечение
+                ctx.fillStyle = 'rgba(192, 132, 252, 0.1)';
+                ctx.beginPath();
+                ctx.arc(w * 0.3, p1Y, w * 0.12 + Math.sin(frameCount * 0.1) * 10, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Персонаж 2 (Справа)
+                const p2Y = h * 0.65 + Math.cos(frameCount * 0.04) * 5;
+                ctx.fillStyle = '#f43f5e';
+                ctx.beginPath();
+                ctx.arc(w * 0.7, p2Y, w * 0.07, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Имитация звуковых волн диалога между ними
+                if (isPlaying && activeSubtitleIndex !== -1) {
+                    ctx.strokeStyle = 'rgba(236, 72, 153, 0.5)';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    const startX = w * 0.38;
+                    const endX = w * 0.63;
+                    for (let x = startX; x <= endX; x += 5) {
+                        const y = h * 0.55 + Math.sin((x + frameCount * 5) * 0.05) * 15;
+                        if (x === startX) ctx.moveTo(x, y);
+                        else ctx.lineTo(x, y);
+                    }
+                    ctx.stroke();
+                }
+
+                // Декоративные частицы на фоне
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+                for (let i = 0; i < 15; i++) {
+                    const px = (Math.sin(i) * w + frameCount * 0.5) % w;
+                    const py = (Math.cos(i) * h) % h;
+                    ctx.fillRect(Math.abs(px), Math.abs(py), 2, 2);
+                }
+
+                animationFrameId = requestAnimationFrame(renderCanvasLoop);
+            }
+
+            renderCanvasLoop();
+        }
+
+        // Обновление интерфейса таймлайна
+        function updatePlayerUI() {
+            // Форматирование времени MM:SS
+            const formatTime = (secs) => {
+                const m = Math.floor(secs / 60);
+                const s = Math.floor(secs % 60);
+                return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+            };
+
+            document.getElementById('player-time-current').innerText = formatTime(currentTime);
+            document.getElementById('player-time-total').innerText = formatTime(totalDuration);
+
+            // Прогресс-бар
+            const progressPercent = (currentTime / totalDuration) * 100;
+            document.getElementById('player-progress').style.width = `${progressPercent}%`;
+            document.getElementById('player-progress-thumb').style.left = `${progressPercent}%`;
+        }
+
+        /**
+         * =====================================================================
+         * МОДУЛЬ СЛОВАРЯ И ГЕЙМИФИКАЦИИ
+         * =====================================================================
+         */
+
+        // Отрисовка списка слов во вкладке "Словарь"
+        function renderDictionary() {
+            const listDOM = document.getElementById('dictionary-list');
+            listDOM.innerHTML = "";
+
+            const query = (document.getElementById('dict-search')?.value || "").toLowerCase();
+
+            const filteredWords = userSavedWords.filter(item =>
+                item.word.toLowerCase().includes(query) ||
+                item.translation.toLowerCase().includes(query)
+            );
+
+            if (filteredWords.length === 0) {
+                listDOM.innerHTML = `
+                        <tr>
+                            <td colspan="4" class="py-8 text-center text-gray-600 italic">
+                                Слова не найдены. Добавляйте новые слова во время просмотра видео!
+                            </td>
+                        </tr>
+                    `;
+                return;
+            }
+
+            filteredWords.forEach((item, index) => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-gray-900/40 transition";
+                tr.innerHTML = `
+                        <td class="py-3 px-6 font-bold text-white flex items-center gap-2">
+                            <button onclick="speakWord('${item.word}')" class="text-gray-500 hover:text-pink-400 transition" title="Озвучить">
+                                <i class="fa-solid fa-volume-low text-[10px]"></i>
+                            </button>
+                            <span class="text-sm glow-text-pink">${item.word}</span>
+                        </td>
+                        <td class="py-3 px-6 text-gray-300 font-medium">${item.translation}</td>
+                        <td class="py-3 px-6 text-gray-500 text-[11px]"><span class="bg-purple-950/60 px-2 py-0.5 rounded border border-purple-900">${item.pos}</span></td>
+                        <td class="py-3 px-6 text-right">
+                            <button onclick="deleteWord(${index})" class="text-gray-600 hover:text-red-400 transition p-1" title="Удалить">
+                                <i class="fa-solid fa-trash-can text-xs"></i>
+                            </button>
+                        </td>
+                    `;
+                listDOM.appendChild(tr);
+            });
+        }
+
+        // Фильтрация
+        function filterDictionary() {
+            renderDictionary();
+        }
+
+        // Добавление слова из Tooltip
+        function addTooltipWordToDict() {
+            if (!currentTooltipWordData) return;
+
+            userSavedWords.unshift({
+                word: currentTooltipWordData.word,
+                translation: currentTooltipWordData.translation,
+                pos: currentTooltipWordData.pos,
+                date: "Только что"
+            });
+
+            renderDictionary();
+            updateDictionaryBadge();
+
+            // Обновляем кнопку в тултипе
+            const addBtn = document.getElementById('tooltip-add-btn');
+            addBtn.innerHTML = '<i class="fa-solid fa-check text-emerald-400"></i><span>Уже в словаре</span>';
+            addBtn.className = "w-full py-1.5 bg-emerald-950/50 text-emerald-300 border border-emerald-800/50 rounded-lg text-[10px] font-bold cursor-default flex items-center justify-center gap-1.5";
+            addBtn.disabled = true;
+
+            showToast(`✨ Слово «${currentTooltipWordData.word}» успешно сохранено!`, "success");
+
+            // Награждаем XP
+            awardXP(10);
+        }
+
+        // Добавление слова из правой карточки "Слово Дня"
+        function addWordFromCard(wordText, transText, posText) {
+            const isExist = userSavedWords.some(item => item.word.toLowerCase() === wordText.toLowerCase());
+            if (isExist) {
+                showToast("Это слово уже есть в вашем словаре!", "info");
+                return;
+            }
+
+            userSavedWords.unshift({
+                word: wordText,
+                translation: transText,
+                pos: posText,
+                date: "Сегодня"
+            });
+            renderDictionary();
+            updateDictionaryBadge();
+            showToast(`✨ Слово дня «${wordText}» добавлено в словарь!`, "success");
+            awardXP(15);
+        }
+
+        /**
+         * МОДУЛЬ ЗАГРУЗКИ ВИДЕО (УПРАВЛЕНИЕ)
+         */
+        function openUploadModal() {
+            document.getElementById('upload-modal').classList.remove('hidden');
+        }
+
+        function closeUploadModal() {
+            document.getElementById('upload-modal').classList.add('hidden');
+        }
+
+        async function handleVideoUpload(event) {
+            event.preventDefault();
+            const form = event.target;
+            const btn = document.getElementById('upload-submit-btn');
+            const formData = new FormData(form);
+
+            btn.disabled = true;
+            btn.innerText = "Загрузка...";
+            btn.classList.add('opacity-50');
+
+            try {
+                const response = await fetch(`${API_CONFIG.BASE_URL}/upload-video.php`, {
+                    method: 'POST',
+                    body: formData
+                });
+                const result = await response.json();
+
+                if (result.success) {
+                    showToast(result.message || "Видео успешно добавлено!", "success");
+                    closeUploadModal();
+                    form.reset();
+                    // Перезагружаем список видео
+                    loadVideosFromAPI();
+                } else {
+                    showToast(result.error || "Ошибка при загрузке", "error");
+                }
+            } catch (err) {
+                console.error(err);
+                showToast("Сетевая ошибка при загрузке", "error");
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "Загрузить урок";
+                btn.classList.remove('opacity-50');
+            }
+        }
+
+        let currentLibraryFilter = 'all';
+
+        function renderLibrary() {
+            const grid = document.getElementById('library-grid');
+            grid.innerHTML = "";
+
+            const filtered = libraryDB.filter(item =>
+                currentLibraryFilter === 'all' || item.cat === currentLibraryFilter
+            );
+
+            filtered.forEach(item => {
+                const card = document.createElement('div');
+                card.className = "card-glass p-4 rounded-xl border border-gray-800 flex items-center justify-between group hover:border-purple-500/50 transition-all";
+                card.innerHTML = `
+                        <div class="flex items-center gap-4">
+                            <div class="text-2xl">${item.emoji}</div>
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="font-bold text-white text-sm cursor-pointer hover:text-purple-400" onclick="speakWord('${item.word}')">${item.word}</span>
+                                    <i class="fa-solid fa-volume-low text-[10px] text-gray-600"></i>
+                                </div>
+                                <p class="text-xs text-gray-400">${item.translation}</p>
+                                <span class="text-[9px] text-gray-600 uppercase font-bold tracking-tighter">${item.pos}</span>
+                            </div>
+                        </div>
+                        <button onclick="addWordFromLibrary('${item.word}', '${item.translation}', '${item.pos}')" class="w-8 h-8 rounded-lg bg-gray-900 border border-gray-800 text-gray-500 hover:text-emerald-400 hover:border-emerald-500/30 transition flex items-center justify-center">
+                            <i class="fa-solid fa-plus"></i>
+                        </button>
+                    `;
+                grid.appendChild(card);
+            });
+        }
+
+        function filterLibrary(cat) {
+            currentLibraryFilter = cat;
+            document.querySelectorAll('.lib-tab').forEach(btn => {
+                btn.className = "lib-tab px-4 py-2 bg-gray-900 text-gray-400 rounded-lg text-[10px] font-bold hover:bg-gray-800 transition";
+            });
+            event.target.className = "lib-tab active px-4 py-2 bg-purple-600 text-white rounded-lg text-[10px] font-bold transition";
+            renderLibrary();
+        }
+
+        function addWordFromLibrary(word, trans, pos) {
+            // Проверка на дубликаты
+            if (userSavedWords.some(w => w.word.toLowerCase() === word.toLowerCase())) {
+                showToast("Это слово уже есть в вашем словаре", "warning");
+                return;
+            }
+
+            userSavedWords.unshift({
+                word: word,
+                translation: trans,
+                pos: pos,
+                date: "Из библиотеки"
+            });
+            renderDictionary();
+            updateDictionaryBadge();
+            showToast(`✅ Слово «${word}» добавлено!`, "success");
+            awardXP(5);
+        }
+
+
+        // Удаление слова
+        function deleteWord(index) {
+            const deleted = userSavedWords.splice(index, 1);
+            renderDictionary();
+            updateDictionaryBadge();
+            showToast(`Слово удалено`, "info");
+        }
+
+        // Обновление бейджика с количеством слов
+        function updateDictionaryBadge() {
+            const badge = document.getElementById('dict-badge');
+            if (badge) {
+                badge.innerText = userSavedWords.length;
+                // Анимация пульсации при добавлении
+                badge.classList.add('scale-125');
+                setTimeout(() => badge.classList.remove('scale-125'), 300);
+            }
+
+            // Также обновляем счетчик на дашборде
+            const dashCount = document.querySelector('.text-pink-400.font-black');
+            if (dashCount) {
+                dashCount.innerText = userSavedWords.length;
+            }
+        }
+
+        // Начисление опыта (XP)
+        function awardXP(amount) {
+            const xpDOM = document.querySelector('.text-purple-400.font-bold span');
+            if (xpDOM) {
+                const currentXP = parseInt(xpDOM.innerText.replace(/\D/g, ''));
+                const newXP = currentXP + amount;
+                xpDOM.innerText = `${newXP.toLocaleString('ru-RU')} XP`;
+            }
+        }
+
+        // Генерация быстрого словаря под плеером
+        function buildSceneQuickDict() {
+            const container = document.getElementById('scene-quick-dict');
+            container.innerHTML = "";
+
+            // Берем несколько ключевых слов сцены
+            const keys = ["Hallo", "wie", "Kaffee", "bitte", "begeistert", "fantastisch"];
+            keys.forEach(k => {
+                const data = dictionaryDB[k.toLowerCase()] || { translation: "перевод" };
+                const tag = document.createElement('button');
+                tag.className = "bg-gray-900 hover:bg-pink-950 hover:border-pink-500 text-gray-300 hover:text-white border border-gray-800 px-3 py-1 rounded-lg text-xs transition cursor-pointer flex items-center gap-1.5";
+                tag.innerHTML = `<span class="font-bold text-pink-400">${k}</span><span class="text-gray-600">-</span><span class="text-[10px] text-gray-400">${data.translation}</span>`;
+
+                tag.onclick = () => {
+                    speakWord(k);
+                    showToast(`📖 ${k} — ${data.translation} (${data.pos})`, 'info');
+                };
+
+                container.appendChild(tag);
+            });
+        }
+
+
+        /**
+         * =====================================================================
+         * ИНТЕРАКТИВНЫЙ QUIZ (ТРЕНИРОВКА СЛОВ)
+         * =====================================================================
+         */
+        let quizWordsPool = [];
+        let currentQuizIndex = 0;
+        let quizScore = 0;
+
+        function startVocabularyQuiz() {
+            if (userSavedWords.length < 3) {
+                showToast("Для запуска тренировки сохраните хотя бы 3 слова в словарь!", "error");
+                return;
+            }
+
+            // Формируем пул слов
+            quizWordsPool = [...userSavedWords].sort(() => 0.5 - Math.random()).slice(0, 5);
+            currentQuizIndex = 0;
+            quizScore = 0;
+
+            document.getElementById('quiz-modal').classList.remove('hidden');
+            document.getElementById('quiz-modal').style.display = 'flex';
+
+            renderQuizCard();
+        }
+
+        function closeQuiz() {
+            document.getElementById('quiz-modal').classList.add('hidden');
+            document.getElementById('quiz-modal').style.display = 'none';
+        }
+
+        function renderQuizCard() {
+            const currentItem = quizWordsPool[currentQuizIndex];
+            document.getElementById('quiz-word').innerText = currentItem.word;
+            document.getElementById('quiz-score').innerText = `Счет: ${quizScore}`;
+            document.getElementById('quiz-progress-text').innerText = `Карточка ${currentQuizIndex + 1} из ${quizWordsPool.length}`;
+
+            // Генерируем 3 варианта ответа (1 правильный, 2 случайных)
+            const optionsDOM = document.getElementById('quiz-options');
+            optionsDOM.innerHTML = "";
+
+            let wrongOptions = ["яблоко", "быстро ехать", "красивый дом", "университет", "вчера вечером", "громко петь", "зеленый чай"];
+            // Исключаем правильный
+            wrongOptions = wrongOptions.filter(opt => opt !== currentItem.translation);
+            wrongOptions.sort(() => 0.5 - Math.random());
+
+            const finalOptions = [
+                { text: currentItem.translation, correct: true },
+                { text: wrongOptions[0], correct: false },
+                { text: wrongOptions[1], correct: false }
+            ].sort(() => 0.5 - Math.random());
+
+            finalOptions.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "w-full py-3 bg-gray-900 hover:bg-gray-800 border border-gray-800 rounded-xl text-xs font-bold text-gray-200 transition cursor-pointer text-left px-4 flex items-center justify-between";
+                btn.innerText = opt.text;
+
+                btn.onclick = () => {
+                    // Отключаем кнопки
+                    optionsDOM.querySelectorAll('button').forEach(b => b.disabled = true);
+
+                    if (opt.correct) {
+                        btn.classList.remove('bg-gray-900', 'hover:bg-gray-800', 'border-gray-800');
+                        btn.classList.add('bg-emerald-600', 'text-white', 'border-emerald-500');
+                        btn.innerHTML += '<i class="fa-solid fa-circle-check text-white text-sm"></i>';
+                        quizScore += 20;
+                        speakWord(currentItem.word);
+                        awardXP(5);
+                    } else {
+                        btn.classList.remove('bg-gray-900', 'hover:bg-gray-800', 'border-gray-800');
+                        btn.classList.add('bg-red-600', 'text-white', 'border-red-500');
+                        btn.innerHTML += '<i class="fa-solid fa-circle-xmark text-white text-sm"></i>';
+                    }
+
+                    document.getElementById('quiz-score').innerText = `Счет: ${quizScore}`;
+
+                    // Переход к следующему
+                    setTimeout(() => {
+                        currentQuizIndex++;
+                        if (currentQuizIndex < quizWordsPool.length) {
+                            renderQuizCard();
+                        } else {
+                            // Конец квиза
+                            optionsDOM.innerHTML = `
+                                    <div class="py-6 text-center">
+                                        <i class="fa-solid fa-trophy text-amber-400 text-4xl mb-3 animate-bounce"></i>
+                                        <h4 class="text-base font-bold text-white">Тренировка завершена!</h4>
+                                        <p class="text-xs text-gray-400 mt-1">Вы набрали ${quizScore} очков из 100 возможных.</p>
+                                        <button onclick="closeQuiz()" class="mt-4 px-6 py-2 bg-pink-500 text-white font-bold text-xs rounded-lg transition hover:scale-105 cursor-pointer">Завершить</button>
+                                    </div>
+                                `;
+                        }
+                    }, 1200);
+                };
+
+                optionsDOM.appendChild(btn);
+            });
+        }
+
+
+        /**
+         * =====================================================================
+         * СИСТЕМА УВЕДОМЛЕНИЙ (TOASTS)
+         * =====================================================================
+         */
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            let bgStyle = "bg-gray-900 border-gray-800 text-gray-200";
+            let icon = '<i class="fa-solid fa-circle-info text-purple-400"></i>';
+
+            if (type === 'success') {
+                bgStyle = "bg-emerald-950/90 border-emerald-800 text-emerald-200";
+                icon = '<i class="fa-solid fa-circle-check text-emerald-400"></i>';
+            } else if (type === 'error') {
+                bgStyle = "bg-red-950/90 border-red-800 text-red-200";
+                icon = '<i class="fa-solid fa-triangle-exclamation text-red-400"></i>';
+            }
+
+            toast.className = `flex items-center gap-3 px-4 py-3 rounded-xl border backdrop-blur-md shadow-xl text-xs font-medium transform transition-all duration-300 translate-y-10 opacity-0 ${bgStyle}`;
+            toast.innerHTML = `${icon}<span>${message}</span>`;
+
+            container.appendChild(toast);
+
+            // Анимация появления
+            setTimeout(() => {
+                toast.classList.remove('translate-y-10', 'opacity-0');
+            }, 50);
+
+            // Автоудаление
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'scale-90');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function showHelpToast(customMsg) {
+            const msg = customMsg || "💡 Совет: В разделе «Видео» вы можете нажимать на любое незнакомое слово в субтитрах для мгновенной паузы и перевода.";
+            showToast(msg, "info");
+        }
+
+    </script>
+</body>
+
+</html>

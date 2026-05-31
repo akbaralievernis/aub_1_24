@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>DeutschBlitz — ИИ Ассистент</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <link rel="stylesheet" href="./css/style.css" />
+  <link rel="stylesheet" href="./css/animations.css" />
+  <style>
+    .assistant-layout {
+      display: grid;
+      grid-template-columns: 1fr 420px;
+      gap: 20px;
+      height: calc(100vh - 180px);
+    }
+    @media (max-width: 900px) {
+      .assistant-layout { grid-template-columns: 1fr; height: auto; }
+    }
+    .chat-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      height: 100%;
+    }
+    .chat-history {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: var(--bg-2, #0d1117);
+      border-radius: 16px 16px 0 0;
+      border: 1px solid var(--stroke);
+      border-bottom: none;
+    }
+    .chat-msg { display: flex; gap: 10px; align-items: flex-start; }
+    .chat-msg.user { flex-direction: row-reverse; }
+    .chat-msg .avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px; flex-shrink: 0;
+    }
+    .chat-msg.bot .avatar { background: linear-gradient(135deg, #3b82f6, #8b5cf6); }
+    .chat-msg.user .avatar { background: linear-gradient(135deg, #059669, #0284c7); }
+    .bubble {
+      max-width: 75%;
+      padding: 12px 16px;
+      border-radius: 18px;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    .chat-msg.bot .bubble {
+      background: var(--surface, #161b22);
+      border: 1px solid var(--stroke);
+      border-top-left-radius: 4px;
+    }
+    .chat-msg.user .bubble {
+      background: linear-gradient(135deg, #059669, #0284c7);
+      color: white;
+      border-top-right-radius: 4px;
+    }
+    .chat-input-bar {
+      display: flex;
+      gap: 10px;
+      padding: 12px;
+      background: var(--surface, #161b22);
+      border: 1px solid var(--stroke);
+      border-radius: 0 0 16px 16px;
+    }
+    .chat-input-bar textarea {
+      flex: 1;
+      resize: none;
+      border: 1px solid var(--stroke);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-family: inherit;
+      font-size: 14px;
+      line-height: 1.5;
+      background: var(--bg-2, #0d1117);
+      color: var(--text);
+    }
+    .chat-input-bar textarea:focus { outline: none; border-color: #3b82f6; }
+    .mode-tabs {
+      display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap;
+    }
+    .mode-tab {
+      padding: 7px 16px; border-radius: 20px; border: 1px solid var(--stroke);
+      font-size: 12px; font-weight: 700; cursor: pointer; background: var(--surface);
+      color: var(--text-muted); transition: all 0.2s; font-family: inherit;
+    }
+    .mode-tab.active { background: #3b82f6; color: white; border-color: #3b82f6; }
+    .mode-tab:hover:not(.active) { border-color: #3b82f6; color: #3b82f6; }
+    .info-panel { display: flex; flex-direction: column; gap: 16px; overflow-y: auto; }
+    .info-card {
+      background: var(--surface);
+      border: 1px solid var(--stroke);
+      border-radius: 16px;
+      padding: 20px;
+    }
+    .info-card h4 {
+      font-size: 13px; font-weight: 700; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .corrected-text {
+      font-size: 16px; font-weight: 600;
+      padding: 12px 16px; background: rgba(5,150,105,0.1);
+      border: 1px solid rgba(5,150,105,0.25);
+      border-radius: 12px; line-height: 1.7;
+    }
+    .error-highlight { color: #f97316; font-weight: 700; background: rgba(249,115,22,0.12); padding: 0 3px; border-radius: 4px; }
+    .explain-text { font-size: 14px; color: var(--text-muted); line-height: 1.7; }
+    .tip-list { display: flex; flex-direction: column; gap: 8px; }
+    .tip-item {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 10px 12px; background: rgba(59,130,246,0.08);
+      border: 1px solid rgba(59,130,246,0.15); border-radius: 10px;
+      font-size: 13px; line-height: 1.5;
+    }
+    .tip-item i { color: #3b82f6; font-size: 14px; flex-shrink: 0; margin-top: 2px; }
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 700;
+    }
+    .status-ok { background: rgba(5,150,105,0.15); color: #10b981; }
+    .status-err { background: rgba(239,68,68,0.12); color: #ef4444; }
+    .typing-dots span { animation: blink 1s infinite; opacity: 0; }
+    .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes blink { 50% { opacity: 1; } }
+    .quick-phrases { display: flex; flex-wrap: wrap; gap: 6px; }
+    .quick-phrase {
+      padding: 5px 12px; border-radius: 20px; border: 1px solid var(--stroke);
+      font-size: 12px; cursor: pointer; background: var(--surface);
+      color: var(--text-muted); transition: all 0.15s; font-family: inherit;
+    }
+    .quick-phrase:hover { border-color: #3b82f6; color: #3b82f6; }
+    .speak-btn { background: none; border: none; cursor: pointer; color: var(--text-muted); padding: 4px; }
+    .speak-btn:hover { color: #3b82f6; }
+    .mic-btn { width: 44px; height: 44px; border-radius: 50%; border: none; cursor: pointer; font-size: 18px;
+      display: flex; align-items: center; justify-content: center; transition: all 0.2s;
+      background: var(--bg-2, #0d1117); color: var(--text-muted); }
+    .mic-btn.active { background: #ef4444; color: white; animation: pulse 1s infinite; }
+    @keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,0.4)} 50%{box-shadow:0 0 0 8px rgba(239,68,68,0)} }
+    .word-of-day { text-align: center; }
+    .word-de { font-size: 28px; font-weight: 800; color: #3b82f6; }
+    .word-ru { font-size: 16px; color: var(--text-muted); margin-top: 4px; }
+    .word-example { font-size: 13px; color: var(--text-muted); margin-top: 10px; font-style: italic; }
+  </style>
+</head>
+<body>
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+  <button class="blitz-fab hidden" id="blitzFab" title="Сохранить в словарь">⚡</button>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">DB</div>
+        <div class="brand-text">
+          <div class="brand-title">DeutschBlitz</div>
+          <div class="brand-subtitle">0 → B2 к сентябрю</div>
+        </div>
+      </div>
+      <nav class="nav" aria-label="Навигация">
+        <a class="nav-item" href="index.html"><i class="fa-solid fa-house"></i><span>Главная</span></a>
+        <a class="nav-item" href="courses.html"><i class="fa-solid fa-film"></i><span>Видео-курсы</span></a>
+        <a class="nav-item active" href="assistant.html"><i class="fa-solid fa-robot"></i><span>ИИ Ассистент</span></a>
+        <a class="nav-item" href="vocabulary.html"><i class="fa-solid fa-book"></i><span>Словарь</span></a>
+        <a class="nav-item" href="grammar.html"><i class="fa-solid fa-pen-to-square"></i><span>Грамматика</span></a>
+        <a class="nav-item" href="progress.html"><i class="fa-solid fa-chart-line"></i><span>Прогресс</span></a>
+      </nav>
+      <section class="vocab" aria-label="Личный словарь">
+        <div class="vocab-header">
+          <h3><i class="fa-solid fa-bolt"></i> Личный словарь</h3>
+          <button class="btn-icon" id="clearVocabBtn" title="Очистить словарь"><i class="fa-solid fa-trash"></i></button>
+        </div>
+        <div class="vocab-list" id="vocabList"></div>
+        <div class="vocab-footer">
+          <button class="btn btn-secondary btn-full" id="exportVocabBtn"><i class="fa-solid fa-download"></i> Экспорт</button>
+        </div>
+      </section>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <button class="btn-icon sidebar-toggle" id="sidebarToggle"><i class="fa-solid fa-bars"></i></button>
+        <div class="mission">
+          <div class="mission-label">
+            <span class="chip chip-red"><i class="fa-solid fa-robot"></i> ИИ Ассистент</span>
+            <strong>Немецкий за 5 минут</strong>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn-icon" id="themeToggleBtn" title="Сменить тему"><i class="fa-solid fa-moon"></i></button>
+        </div>
+      </header>
+
+      <main class="content">
+        <section class="page reveal">
+          <div class="page-head" style="margin-bottom:16px">
+            <div>
+              <h1>ИИ Ассистент</h1>
+              <p>Пишите по-немецки — ИИ исправит ошибки и объяснит на русском. Ключ API хранится на сервере.</p>
+            </div>
+          </div>
+
+          <!-- Mode tabs -->
+          <div class="mode-tabs">
+            <button class="mode-tab active" data-mode="correction" onclick="setMode('correction',this)">
+              <i class="fa-solid fa-check-circle"></i> Проверка текста
+            </button>
+            <button class="mode-tab" data-mode="question" onclick="setMode('question',this)">
+              <i class="fa-solid fa-circle-question"></i> Задать вопрос
+            </button>
+            <button class="mode-tab" data-mode="translate" onclick="setMode('translate',this)">
+              <i class="fa-solid fa-language"></i> Перевод DE→RU
+            </button>
+          </div>
+
+          <div class="assistant-layout">
+            <!-- Chat panel -->
+            <div class="chat-panel">
+              <div class="chat-history" id="chat">
+                <div class="chat-msg bot">
+                  <div class="avatar">🤖</div>
+                  <div class="bubble">
+                    Hallo! Ich bin dein Deutschlehrer. Schreib etwas auf Deutsch — ich korrigiere und erkläre auf Russisch.<br><br>
+                    Или выбери режим сверху: проверка текста, вопрос или перевод.
+                  </div>
+                </div>
+              </div>
+
+              <!-- Quick phrases -->
+              <div style="padding:10px 12px; background:var(--surface); border:1px solid var(--stroke); border-top:none; border-bottom:none;">
+                <div class="quick-phrases" id="quickPhrases">
+                  <button class="quick-phrase" onclick="insertPhrase('Ich heiße ...')">Ich heiße...</button>
+                  <button class="quick-phrase" onclick="insertPhrase('Ich komme aus Kirgisistan.')">Woher komme ich</button>
+                  <button class="quick-phrase" onclick="insertPhrase('Ich lerne seit einem Monat Deutsch.')">Учусь немецкому</button>
+                  <button class="quick-phrase" onclick="insertPhrase('Was ist der Artikel von Tisch?')">Артикль слова</button>
+                  <button class="quick-phrase" onclick="insertPhrase('Erkläre mir die Perfekt-Zeitform.')">Объясни Perfekt</button>
+                </div>
+              </div>
+
+              <div class="chat-input-bar">
+                <button class="mic-btn" id="micBtn" title="Говорить по-немецки">
+                  <i class="fa-solid fa-microphone"></i>
+                </button>
+                <textarea id="chatInput" rows="2" placeholder="Schreib auf Deutsch... (Enter = отправить)"></textarea>
+                <button class="btn" id="sendBtn"><i class="fa-solid fa-paper-plane"></i></button>
+              </div>
+            </div>
+
+            <!-- Info panel -->
+            <div class="info-panel">
+
+              <!-- Word of the day -->
+              <div class="info-card">
+                <h4><i class="fa-solid fa-star"></i> Слово дня</h4>
+                <div class="word-of-day" id="wordOfDay">
+                  <div class="word-de" id="wotdDe">die Erfahrung</div>
+                  <div class="word-ru" id="wotdRu">опыт</div>
+                  <div class="word-example" id="wotdEx">„Ich habe viel Erfahrung." — У меня много опыта.</div>
+                  <button class="speak-btn" onclick="speakDE(document.getElementById('wotdDe').textContent)" style="margin-top:8px;">
+                    <i class="fa-solid fa-volume-high"></i> Произнести
+                  </button>
+                </div>
+              </div>
+
+              <!-- AI result -->
+              <div class="info-card" id="resultCard">
+                <h4><i class="fa-solid fa-wand-magic-sparkles"></i> Ответ ИИ</h4>
+                <div id="aiStatus" style="margin-bottom:12px;"></div>
+                <div id="correctedBlock" style="display:none;">
+                  <div class="corrected-text" id="correctedText"></div>
+                  <button class="speak-btn" onclick="speakDE(document.getElementById('correctedText').innerText)" style="margin-top:6px;">
+                    <i class="fa-solid fa-volume-high"></i> Произнести
+                  </button>
+                </div>
+                <div id="explainBlock" style="margin-top:12px; display:none;">
+                  <div class="explain-text" id="explainText"></div>
+                </div>
+                <div id="emptyResult" style="color:var(--text-muted);font-size:13px;">
+                  Отправьте сообщение — здесь появится исправление и объяснение.
+                </div>
+              </div>
+
+              <!-- Tips -->
+              <div class="info-card">
+                <h4><i class="fa-solid fa-lightbulb"></i> Советы дня</h4>
+                <div class="tip-list">
+                  <div class="tip-item"><i class="fa-solid fa-circle-check"></i> Артикли: der (м.р.), die (ж.р. + мн.ч.), das (ср.р.)</div>
+                  <div class="tip-item"><i class="fa-solid fa-circle-check"></i> Глагол всегда на 2-м месте в предложении</div>
+                  <div class="tip-item"><i class="fa-solid fa-circle-check"></i> Perfekt = haben/sein + Partizip II</div>
+                  <div class="tip-item"><i class="fa-solid fa-circle-check"></i> Отделяемые приставки уходят в конец предложения</div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+  <script>
+    // Determine API base path (relative to deutsch_course folder)
+    const API_PROXY = '../deutsch_ai_proxy.php';
+    let currentMode = 'correction';
+
+    function setMode(mode, btn) {
+      currentMode = mode;
+      document.querySelectorAll('.mode-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      const placeholders = {
+        correction: 'Schreib auf Deutsch... (проверю ошибки)',
+        question:   'Задай вопрос по немецкому (на любом языке)...',
+        translate:  'Введи немецкий текст для перевода на русский...',
+      };
+      const quickSets = {
+        correction: ['Ich habe gestern ins Kino gegangen.', 'Er haben ein Auto.', 'Ich lerne Deutsch seit ein Jahr.'],
+        question:   ['Как образуется Perfekt?', 'В чём разница zwischen doch и aber?', 'Когда использовать Dativ?'],
+        translate:  ['Das Wetter ist heute schön.', 'Ich freue mich auf das Wochenende.', 'Kannst du mir helfen?'],
+      };
+      document.getElementById('chatInput').placeholder = placeholders[mode];
+      const qp = document.getElementById('quickPhrases');
+      qp.innerHTML = quickSets[mode].map(t => `<button class="quick-phrase" onclick="insertPhrase('${t.replace(/'/g,"&#39;")}')">${t.substring(0,28)}…</button>`).join('');
+    }
+
+    function insertPhrase(text) {
+      const inp = document.getElementById('chatInput');
+      inp.value = text;
+      inp.focus();
+    }
+
+    function speakDE(text) {
+      try {
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'de-DE';
+        u.rate = 0.85;
+        const voices = speechSynthesis.getVoices();
+        const deVoice = voices.find(v => v.lang.startsWith('de'));
+        if (deVoice) u.voice = deVoice;
+        speechSynthesis.cancel();
+        speechSynthesis.speak(u);
+      } catch(e) {}
+    }
+
+    async function sendMessage() {
+      const inp = document.getElementById('chatInput');
+      const text = inp.value.trim();
+      if (!text) return;
+      inp.value = '';
+
+      appendMsg('user', text);
+      const thinkId = 'think-' + Date.now();
+      appendMsg('bot', `<span class="typing-dots"><span>.</span><span>.</span><span>.</span></span>`, thinkId);
+
+      setResult('loading');
+
+      try {
+        const res = await fetch(API_PROXY, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: text, context: contextForMode(currentMode) })
+        });
+        const data = await res.json();
+
+        document.getElementById(thinkId)?.closest('.chat-msg')?.remove();
+        handleResult(data, text);
+      } catch(e) {
+        document.getElementById(thinkId)?.closest('.chat-msg')?.remove();
+        appendMsg('bot', '⚠️ Ошибка соединения. Проверьте интернет.');
+        setResult('error', e.message);
+      }
+    }
+
+    function contextForMode(mode) {
+      return { correction: 'german_correction', question: 'german_question', translate: 'german_translate' }[mode];
+    }
+
+    function handleResult(data, originalText) {
+      if (data.error) { appendMsg('bot', '❌ ' + data.error); setResult('error', data.error); return; }
+
+      if (currentMode === 'correction') {
+        const corrected = data.correctedDe || originalText;
+        const explain   = data.explainRu  || '';
+        const hasErrors = data.hasErrors === true;
+        const html = highlight(originalText, corrected) + `<div style="color:var(--text-muted);font-size:13px;margin-top:8px;">${explain}</div>`;
+        appendMsg('bot', html);
+        showCorrectionResult(corrected, explain, hasErrors);
+      } else if (currentMode === 'translate') {
+        const answer = data.translation || data.response || JSON.stringify(data);
+        appendMsg('bot', answer);
+        showSimpleResult(answer);
+      } else {
+        const answer = data.answer || data.response || JSON.stringify(data);
+        appendMsg('bot', answer);
+        showSimpleResult(answer);
+      }
+    }
+
+    function highlight(orig, corrected) {
+      if (orig === corrected) return `<span style="color:#10b981">✅ ${corrected}</span>`;
+      const oW = orig.split(/\s+/);
+      const cW = corrected.split(/\s+/);
+      return cW.map((w, i) => w.toLowerCase() !== (oW[i]||'').toLowerCase()
+        ? `<span class="error-highlight">${w}</span>` : w).join(' ');
+    }
+
+    function showCorrectionResult(corrected, explain, hasErrors) {
+      document.getElementById('emptyResult').style.display = 'none';
+      document.getElementById('correctedBlock').style.display = '';
+      document.getElementById('explainBlock').style.display = '';
+      document.getElementById('correctedText').innerHTML = corrected;
+      document.getElementById('explainText').innerHTML = explain;
+      document.getElementById('aiStatus').innerHTML = hasErrors
+        ? '<span class="status-badge status-err"><i class="fa-solid fa-triangle-exclamation"></i> Найдены ошибки</span>'
+        : '<span class="status-badge status-ok"><i class="fa-solid fa-check"></i> Всё верно!</span>';
+    }
+
+    function showSimpleResult(text) {
+      document.getElementById('emptyResult').style.display = 'none';
+      document.getElementById('correctedBlock').style.display = '';
+      document.getElementById('explainBlock').style.display = 'none';
+      document.getElementById('aiStatus').innerHTML = '';
+      document.getElementById('correctedText').innerHTML = text;
+    }
+
+    function setResult(state, msg='') {
+      if (state === 'loading') {
+        document.getElementById('aiStatus').innerHTML = '<span class="typing-dots"><span>.</span><span>.</span><span>.</span></span> Думаю...';
+        document.getElementById('correctedBlock').style.display = 'none';
+        document.getElementById('explainBlock').style.display = 'none';
+        document.getElementById('emptyResult').style.display = 'none';
+      } else if (state === 'error') {
+        document.getElementById('aiStatus').innerHTML = `<span class="status-badge status-err">⚠️ ${msg}</span>`;
+      }
+    }
+
+    function appendMsg(who, html, id='') {
+      const chat = document.getElementById('chat');
+      const wrap = document.createElement('div');
+      wrap.className = `chat-msg ${who}`;
+      if (id) wrap.id = id;
+      const av = document.createElement('div');
+      av.className = 'avatar';
+      av.textContent = who === 'bot' ? '🤖' : '👤';
+      const bub = document.createElement('div');
+      bub.className = 'bubble';
+      bub.innerHTML = who === 'user' ? html.replace(/[<>&"']/g, c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c])) : html;
+      wrap.appendChild(av);
+      wrap.appendChild(bub);
+      chat.appendChild(wrap);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    // Events
+    document.getElementById('sendBtn')?.addEventListener('click', sendMessage);
+    document.getElementById('chatInput')?.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+    });
+
+    // Microphone
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SR) {
+      const rec = new SR(); rec.lang = 'de-DE'; rec.interimResults = true;
+      const micBtn = document.getElementById('micBtn');
+      let recording = false;
+      micBtn.addEventListener('click', () => {
+        if (!recording) { rec.start(); micBtn.classList.add('active'); recording = true; }
+        else { rec.stop(); micBtn.classList.remove('active'); recording = false; }
+      });
+      rec.onresult = e => {
+        document.getElementById('chatInput').value = Array.from(e.results).map(r=>r[0].transcript).join('');
+      };
+      rec.onend = () => { micBtn.classList.remove('active'); recording = false; };
+    } else {
+      document.getElementById('micBtn').style.display = 'none';
+    }
+
+    // Words of the day
+    const words = [
+      { de: 'die Erfahrung', ru: 'опыт', ex: '„Ich habe viel Erfahrung." — У меня много опыта.' },
+      { de: 'das Verständnis', ru: 'понимание', ex: '„Danke für dein Verständnis." — Спасибо за понимание.' },
+      { de: 'die Möglichkeit', ru: 'возможность', ex: '„Das ist eine gute Möglichkeit." — Это хорошая возможность.' },
+      { de: 'der Unterschied', ru: 'разница/различие', ex: '„Was ist der Unterschied?" — В чём разница?' },
+      { de: 'die Gelegenheit', ru: 'случай, шанс', ex: '„Nutze die Gelegenheit!" — Воспользуйся шансом!' },
+      { de: 'das Gleichgewicht', ru: 'равновесие', ex: '„Ich brauche Gleichgewicht im Leben." — Мне нужен баланс.' },
+      { de: 'begeistert', ru: 'восторженный', ex: '„Ich bin begeistert von Deutsch!" — Я в восторге от немецкого!' },
+    ];
+    const today = new Date().getDay();
+    const w = words[today] || words[0];
+    document.getElementById('wotdDe').textContent = w.de;
+    document.getElementById('wotdRu').textContent = w.ru;
+    document.getElementById('wotdEx').textContent = w.ex;
+  </script>
+</body>
+</html>

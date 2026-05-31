@@ -1,0 +1,57 @@
+# ─── Локальные секреты (НИКОГДА не коммитить) ─────────────────────────────
+config.local.php
+.env
+.env.*
+
+# ─── Сгенерированные на сервере данные ────────────────────────────────────
+data/
+*.flag
+.ftp-deploy-sync-state.json
+
+# ─── Логи и временные файлы ───────────────────────────────────────────────
+*.log
+error_log
+debug.log
+*.swp
+*~
+
+# ─── Загрузки пользователей (хранятся ТОЛЬКО на сервере) ──────────────────
+uploads/*
+!uploads/.gitkeep
+!uploads/.htaccess
+!uploads/chat/
+!uploads/chat/.gitkeep
+!uploads/chat/.htaccess
+!uploads/gallery/
+!uploads/gallery/.gitkeep
+!uploads/gallery/.htaccess
+!uploads/help/
+!uploads/help/.gitkeep
+!uploads/help/.htaccess
+!uploads/projects/
+!uploads/projects/.gitkeep
+!uploads/projects/.htaccess
+
+# Реально загруженные файлы — игнорим всё, кроме .gitkeep и .htaccess
+uploads/**/*
+!uploads/**/.gitkeep
+!uploads/**/.htaccess
+
+# ─── IDE / ОС ─────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# ─── Composer / Node ──────────────────────────────────────────────────────
+/vendor/
+/node_modules/
+composer.phar
+
+# ─── Тесты / CI артефакты ─────────────────────────────────────────────────
+/tests/.phpunit.cache/
+coverage/
+.phpunit.result.cache
+
+# ─── PHP-сессии (если они в файлах) ───────────────────────────────────────
+sessions/

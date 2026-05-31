@@ -1,0 +1,98 @@
+# ─── OkuSpace · Apache config ──────────────────────────────────────────────
+DirectoryIndex index.php index.html
+
+# Запрет листинга директорий
+Options -Indexes
+
+# Кодировка по умолчанию
+AddDefaultCharset UTF-8
+
+# ─── Error documents ───────────────────────────────────────────────────────
+ErrorDocument 404 /404.php
+ErrorDocument 500 /500.php
+ErrorDocument 403 /404.php
+
+# ─── Защита чувствительных файлов ──────────────────────────────────────────
+<FilesMatch "^(config\.php|config\.local\.php|\.env|composer\.(json|lock)|schema\.sql|.*\.log|\.gitignore|README\.md)$">
+    Require all denied
+</FilesMatch>
+
+<FilesMatch "\.(sql|md|log|ini|inc)$">
+    Require all denied
+</FilesMatch>
+
+# Закрываем data/ (флаги миграции и т.п.)
+<IfModule mod_alias.c>
+    RedirectMatch 404 ^/data(/|$)
+</IfModule>
+
+# ─── Pretty URL fallback ───────────────────────────────────────────────────
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # /sitemap.xml → sitemap.php (динамически генерим)
+    RewriteRule ^sitemap\.xml$ /sitemap.php [L]
+
+    # Если запрошен реальный файл/папка — отдаём как есть
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+</IfModule>
+
+# ─── Gzip / Deflate compression ────────────────────────────────────────────
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css text/javascript
+    AddOutputFilterByType DEFLATE application/javascript application/json application/xml
+    AddOutputFilterByType DEFLATE application/x-javascript application/xhtml+xml
+    AddOutputFilterByType DEFLATE image/svg+xml application/font-woff application/font-woff2
+</IfModule>
+
+# ─── Кэширование статики (год для версионированных, неделя для медиа) ─────
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresDefault                              "access plus 1 hour"
+    ExpiresByType text/html                     "access plus 0 seconds"
+    ExpiresByType text/css                      "access plus 1 year"
+    ExpiresByType application/javascript        "access plus 1 year"
+    ExpiresByType text/javascript                "access plus 1 year"
+    ExpiresByType image/svg+xml                  "access plus 1 month"
+    ExpiresByType image/png                      "access plus 1 month"
+    ExpiresByType image/jpeg                     "access plus 1 month"
+    ExpiresByType image/webp                     "access plus 1 month"
+    ExpiresByType image/gif                      "access plus 1 month"
+    ExpiresByType image/x-icon                   "access plus 1 month"
+    ExpiresByType font/woff                      "access plus 1 year"
+    ExpiresByType font/woff2                     "access plus 1 year"
+    ExpiresByType video/mp4                      "access plus 1 month"
+    ExpiresByType application/manifest+json      "access plus 1 week"
+</IfModule>
+
+<IfModule mod_headers.c>
+    # Long-cache для статики
+    <FilesMatch "\.(css|js|woff2?|svg|png|jpg|jpeg|webp|gif|ico)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+
+    # HTML не кэшируем (всегда свежий)
+    <FilesMatch "\.(php|html)$">
+        Header set Cache-Control "no-cache, must-revalidate"
+    </FilesMatch>
+
+    # ─── Заголовки безопасности ───────────────────────────────────────────
+    Header always set X-Content-Type-Options       "nosniff"
+    Header always set X-Frame-Options              "SAMEORIGIN"
+    Header always set Referrer-Policy              "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy           "geolocation=(), microphone=(self), camera=(self), payment=()"
+    Header always set Cross-Origin-Opener-Policy   "same-origin"
+
+    # HSTS включаем только если сайт уже на HTTPS
+    # Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+
+    # Снимаем «X-Powered-By: PHP/x.y»
+    Header unset X-Powered-By
+    Header unset Server
+</IfModule>
+
+# Скрываем версию PHP в подписи
+ServerSignature Off

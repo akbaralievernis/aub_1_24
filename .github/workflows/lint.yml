@@ -1,0 +1,96 @@
+name: Lint & Security
+
+# Запускается на каждом PR и push (кроме main, чтобы не дублировать с deploy)
+on:
+  pull_request:
+    branches: [main, master]
+  push:
+    branches-ignore: [main, master]
+
+jobs:
+  php-lint:
+    name: PHP syntax check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP 8.1
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          coverage: none
+          tools: none
+
+      - name: php -l для всех .php
+        run: |
+          set -e
+          fail=0
+          while IFS= read -r -d '' file; do
+            if ! php -l -d display_errors=stderr "$file" >/dev/null 2>err.log; then
+              echo "::error file=$file::"
+              cat err.log
+              fail=1
+            fi
+          done < <(find . -name '*.php' \
+                        -not -path './vendor/*' \
+                        -not -path './node_modules/*' \
+                        -not -path './uploads/*' \
+                        -print0)
+          if [ "$fail" = "1" ]; then
+            echo "❌ Найдены синтаксические ошибки PHP"
+            exit 1
+          fi
+          echo "✅ Все PHP-файлы валидны"
+
+  secret-scan:
+    name: Secret scanning
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+
+      - name: Поиск утечек ключей
+        run: |
+          set -e
+          # OpenAI ключи (sk-... и sk-proj-...)
+          if grep -RIn --include='*.php' --include='*.json' --include='*.yml' --include='*.js' \
+              -E '(sk-(proj-)?[A-Za-z0-9_-]{20,})' . \
+              --exclude-dir={.git,vendor,node_modules,uploads}; then
+            echo "::error::OpenAI-подобный ключ найден в коде. Удалите и отзовите."
+            exit 1
+          fi
+          # AWS ключи
+          if grep -RIn --include='*.*' -E 'AKIA[0-9A-Z]{16}' . \
+              --exclude-dir={.git,vendor,node_modules,uploads}; then
+            echo "::error::AWS access key найден в коде."
+            exit 1
+          fi
+          # Generic password-like patterns в конфигах
+          if grep -RIn --include='*.php' -iE "(password|passwd|secret|api[_-]?key)\s*=\s*['\"][^'\"]{12,}['\"]" \
+              . --exclude-dir={.git,vendor,node_modules,uploads,tests}; then
+            echo "::warning::Похоже на хардкод пароля/секрета — проверьте вручную."
+          fi
+          echo "✅ Утечек не найдено"
+
+  htaccess-check:
+    name: .htaccess sanity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apache config syntax
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y apache2 >/dev/null
+          # Простая проверка: модули, на которые ссылаются IfModule, должны грузиться без ошибок
+          # apachectl -t на голом конфиге часто не подходит для .htaccess, поэтому делаем soft-check:
+          for f in $(find . -name '.htaccess'); do
+            echo "→ $f"
+            # Проверяем что нет явных синтаксических глюков (не закрытые <If...>)
+            opens=$(grep -cE '<If(Module|Files)' "$f" || true)
+            closes=$(grep -cE '</If(Module|Files)' "$f" || true)
+            if [ "$opens" != "$closes" ]; then
+              echo "::error file=$f::Не сбалансированы открывающие/закрывающие теги <If...>"
+              exit 1
+            fi
+          done
+          echo "✅ .htaccess файлы синтаксически OK"

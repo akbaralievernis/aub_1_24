@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>DeutschBlitz — Игры</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <script defer src="https://unpkg.com/wavesurfer.js@7"></script>
+
+  <link rel="stylesheet" href="./css/style.css" />
+  <link rel="stylesheet" href="./css/animations.css" />
+</head>
+<body>
+  <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+  <button class="blitz-fab hidden" id="blitzFab" title="Сохранить в словарь" aria-label="Сохранить выделенное в словарь">⚡</button>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">DB</div>
+        <div class="brand-text">
+          <div class="brand-title">DeutschBlitz</div>
+          <div class="brand-subtitle">0 → B2 к сентябрю</div>
+        </div>
+      </div>
+
+      <nav class="nav" aria-label="Навигация">
+        <a class="nav-item" data-page="home" href="./index.html"><i class="fa-solid fa-house"></i><span>Главная</span></a>
+        <a class="nav-item" data-page="courses" href="./courses.html"><i class="fa-solid fa-film"></i><span>Видео-курсы</span></a>
+        <a class="nav-item" data-page="assistant" href="./assistant.html"><i class="fa-solid fa-comment-dots"></i><span>Ассистент</span></a>
+        <a class="nav-item" data-page="games" href="./games.html"><i class="fa-solid fa-gamepad"></i><span>Игры</span></a>
+        <a class="nav-item" data-page="progress" href="./progress.html"><i class="fa-solid fa-chart-line"></i><span>Прогресс</span></a>
+      </nav>
+
+      <section class="vocab" aria-label="Личный словарь">
+        <div class="vocab-header">
+          <h3><i class="fa-solid fa-bolt"></i> Личный словарь</h3>
+          <button class="btn-icon" id="clearVocabBtn" title="Очистить словарь"><i class="fa-solid fa-trash"></i></button>
+        </div>
+        <div class="vocab-list" id="vocabList"></div>
+        <div class="vocab-footer">
+          <button class="btn btn-secondary btn-full" id="exportVocabBtn"><i class="fa-solid fa-download"></i> Экспорт</button>
+        </div>
+      </section>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <button class="btn-icon sidebar-toggle" id="sidebarToggle" aria-label="Открыть меню"><i class="fa-solid fa-bars"></i></button>
+
+        <div class="mission">
+          <div class="mission-label">
+            <span class="chip chip-red"><i class="fa-solid fa-bullseye"></i> Mission</span>
+            <strong>Сентябрь: уровень B2</strong>
+            <span class="muted" id="missionCountdown">—</span>
+          </div>
+          <div class="progress"><div class="progress-bar" id="missionBar"></div></div>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="lives" aria-label="Жизни">
+            <span class="muted">Жизни</span>
+            <div class="hearts" id="hearts"></div>
+          </div>
+          <button class="btn-icon" id="themeToggleBtn" title="Сменить тему"><i class="fa-solid fa-moon"></i></button>
+        </div>
+      </header>
+
+      <main class="content">
+
+<section class="page reveal">
+  <div class="page-head">
+    <div>
+      <h1>Игры</h1>
+      <p>Открываются в новой вкладке — без проблем с iframe.</p>
+    </div>
+  </div>
+
+  <div class="grid-cards">
+    <article class="card reveal">
+      <div class="card-header"><i class="fa-solid fa-shield"></i><h3>Citadel Capture</h3></div>
+      <p class="muted">Командная игра на скорость и знания.</p>
+      <div class="row">
+        <a class="btn" target="_blank" rel="noopener" href="https://bilimai.kg/bilim-arena/games/citadel/index.html">
+          <i class="fa-solid fa-up-right-from-square"></i> Открыть
+        </a>
+      </div>
+    </article>
+
+    <article class="card reveal">
+      <div class="card-header"><i class="fa-solid fa-chess-knight"></i><h3>Focus Duel</h3></div>
+      <p class="muted">Дуэль: тренировка артиклей и реакции.</p>
+      <div class="row">
+        <a class="btn" target="_blank" rel="noopener" href="https://akbaralievernis.github.io/focus_duel/">
+          <i class="fa-solid fa-up-right-from-square"></i> Открыть
+        </a>
+      </div>
+    </article>
+
+    <article class="card reveal">
+      <div class="card-header"><i class="fa-solid fa-pen-nib"></i><h3>Sentence Builder</h3></div>
+      <p class="muted">Составляй предложения: порядок слов и грамматика.</p>
+      <div class="row">
+        <a class="btn" target="_blank" rel="noopener" href="https://bilimai.kg/bilim-arena/games/sentence/index.html">
+          <i class="fa-solid fa-up-right-from-square"></i> Открыть
+        </a>
+      </div>
+    </article>
+  </div>
+</section>
+
+      </main>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

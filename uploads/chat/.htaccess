@@ -1,0 +1,30 @@
+# OkuSpace · защита папки загрузок
+# Apache никогда не должен выполнять скрипты из uploads/.
+
+# Запрет листинга
+Options -Indexes -ExecCGI
+
+# Снимаем все хендлеры скриптов
+RemoveHandler .php .php3 .php4 .php5 .php7 .phtml .pht .phar .cgi .pl .py .jsp .asp .aspx .sh
+RemoveType    .php .php3 .php4 .php5 .php7 .phtml .pht .phar .cgi .pl .py .jsp .asp .aspx .sh
+
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php7.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php8.c>
+    php_flag engine off
+</IfModule>
+
+# Жёстко запрещаем доступ к опасным файлам
+<FilesMatch "\.(php|php3|php4|php5|php7|phtml|pht|phar|cgi|pl|py|jsp|asp|aspx|sh|exe|bat|htaccess|htpasswd|ini|conf)$">
+    Require all denied
+</FilesMatch>
+
+# Все остальные файлы — отдавать как простой контент
+<IfModule mod_headers.c>
+    Header set Content-Disposition "inline"
+    Header set X-Content-Type-Options "nosniff"
+</IfModule>

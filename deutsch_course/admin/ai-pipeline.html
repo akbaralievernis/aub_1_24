@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ru" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deutschblitz — AI Subtitle Pipeline (Dashboard)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0B0E14;
+            color: #F3F4F6;
+        }
+        .glow-purple { box-shadow: 0 0 20px rgba(168, 85, 247, 0.5); }
+        .glow-pink { box-shadow: 0 0 20px rgba(236, 72, 153, 0.5); }
+        .gradient-text {
+            background: linear-gradient(135deg, #C084FC 0%, #EC4899 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .gradient-bg { background: linear-gradient(135deg, #8B5CF6 0%, #EC4899 100%); }
+        .card-glass {
+            background: rgba(25, 30, 44, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .drop-zone {
+            border: 2px dashed rgba(139, 92, 246, 0.4);
+            transition: all 0.3s ease;
+        }
+        .drop-zone.dragover {
+            border-color: #EC4899;
+            background: rgba(236, 72, 153, 0.05);
+            box-shadow: inset 0 0 30px rgba(236, 72, 153, 0.1);
+        }
+        .upload-progress { height: 4px; background: #1F2937; border-radius: 2px; overflow: hidden; }
+        .upload-progress-bar {
+            height: 100%;
+            background: linear-gradient(135deg, #8B5CF6 0%, #EC4899 100%);
+            transition: width 0.3s ease;
+            border-radius: 2px;
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .fade-in { animation: fadeIn 0.3s ease forwards; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0B0E14; }
+        ::-webkit-scrollbar-thumb { background: #1F2937; border-radius: 3px; }
+        .file-input-hidden { display: none; }
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden">
+
+    <!-- Верхняя панель -->
+    <header class="h-14 border-b border-gray-800 bg-[#0B0E14]/90 backdrop-blur-md px-6 flex items-center justify-between shrink-0 z-30">
+        <div class="flex items-center gap-3">
+            <a href="index.html" class="w-8 h-8 rounded-lg bg-gray-900 border border-gray-800 flex items-center justify-center text-gray-400 hover:text-white transition" title="В админ-панель">
+                <i class="fa-solid fa-arrow-left text-sm"></i>
+            </a>
+            <div class="w-8 h-8 rounded-lg gradient-bg flex items-center justify-center text-white font-black text-xs glow-purple">AI</div>
+            <span class="font-black text-sm tracking-wider text-white">AI SUBTITLE <span class="gradient-text">AUTOMATION</span></span>
+        </div>
+        <div class="flex items-center gap-4 text-xs text-gray-500 font-mono">
+            <span>Модель: <strong class="text-purple-400">Whisper-1 + GPT-4o-mini</strong></span>
+            <div class="h-3 w-[1px] bg-gray-800"></div>
+            <span class="flex items-center gap-1 text-emerald-500">
+                <i class="fa-solid fa-circle-check text-[10px]"></i> Пайплайн готов
+            </span>
+        </div>
+    </header>
+
+    <!-- Основная рабочая область -->
+    <main class="flex-1 overflow-y-auto p-8 max-w-5xl mx-auto w-full space-y-6 fade-in">
+        
+        <div>
+            <h1 class="text-2xl font-black text-white tracking-tight">Генератор интерактивных ИИ-субтитров</h1>
+            <p class="text-xs text-gray-400 mt-1">Загрузите видеофайл. Система автоматически извлечет аудио, запросит пословные временные метки у нейросети Whisper, выполнит контекстный перевод и сгенерирует JSON для JS-плеера.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- Левая колонка: Форма загрузки -->
+            <div class="lg:col-span-1 space-y-5">
+                <form id="ai-pipeline-form" class="card-glass rounded-2xl border border-gray-800 p-6 space-y-5">
+                    
+                    <!-- ID Видео -->
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1.5">Привязка к видеоуроку (ID)</label>
+                        <input type="number" id="video-id" value="1" min="1" required class="w-full bg-gray-950 border border-gray-800 rounded-xl px-4 py-2.5 text-xs text-white font-mono focus:outline-none focus:border-purple-500 transition">
+                        <span class="text-[9px] text-gray-600 block mt-1">ID видео в базе данных MySQL</span>
+                    </div>
+
+                    <!-- Drag-and-drop зона -->
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1.5">Видеофайл (.mp4)</label>
+                        <div id="video-drop-zone" class="drop-zone rounded-xl p-6 text-center cursor-pointer hover:border-purple-500 transition">
+                            <i class="fa-solid fa-cloud-arrow-up text-3xl text-gray-600 mb-2 block"></i>
+                            <p class="text-xs text-gray-400 font-medium">Перетащите видео или <span class="text-purple-400 underline">выберите</span></p>
+                            <p class="text-[9px] text-gray-600 mt-1">Только .mp4, .webm, .mov (до 500 МБ)</p>
+                            <input type="file" id="video-file-input" accept="video/*" required class="file-input-hidden">
+                            <div id="video-file-name" class="mt-3 text-xs text-emerald-400 font-medium hidden truncate">
+                                <i class="fa-solid fa-check-circle mr-1"></i> <span></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Кнопка запуска -->
+                    <button type="submit" id="btn-start-pipeline" class="w-full py-3 gradient-bg hover:opacity-90 text-white font-bold text-xs rounded-xl transition shadow-lg glow-purple flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        <span>Запустить AI-пайплайн</span>
+                    </button>
+
+                    <!-- Статус загрузки и обработки -->
+                    <div id="pipeline-progress-container" class="hidden space-y-2 pt-2 border-t border-gray-800">
+                        <div class="flex items-center justify-between text-[10px]">
+                            <span class="text-purple-400 font-bold tracking-wider uppercase" id="status-text">Загрузка файла...</span>
+                            <span class="text-gray-400 font-mono" id="progress-percent">0%</span>
+                        </div>
+                        <div class="upload-progress">
+                            <div id="upload-progress-bar" class="upload-progress-bar" style="width: 0%"></div>
+                        </div>
+                        <p class="text-[9px] text-gray-500 italic text-center mt-2" id="hint-text">Пожалуйста, не закрывайте страницу. Распознавание аудио нейросетью может занять от 1 до 3 минут.</p>
+                    </div>
+
+                </form>
+
+                <!-- Памятка для защиты -->
+                <div class="card-glass rounded-2xl border border-gray-800 p-5 space-y-3">
+                    <h3 class="text-[10px] font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                        <i class="fa-solid fa-shield-halved text-purple-400"></i> Архитектура пайплайна
+                    </h3>
+                    <ul class="text-[10px] text-gray-400 space-y-2 leading-relaxed">
+                        <li><strong class="text-gray-300">Оптимизация:</strong> Видео локально сжимается в MP3 64k через FFmpeg, экономя 90% сетевого трафика.</li>
+                        <li><strong class="text-gray-300">Детализация:</strong> Запрос <code class="text-pink-400">timestamp_granularities[]=word</code> заставляет Whisper вернуть точные секунды для каждого слова.</li>
+                        <li><strong class="text-gray-300">Смарт-перевод:</strong> GPT-4o-mini переводит массив слов с полным сохранением контекста и 100% маппингом индексов.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Правая колонка: Вывод результата -->
+            <div class="lg:col-span-2 flex flex-col h-full space-y-3">
+                <div class="flex items-center justify-between">
+                    <label class="block text-[10px] font-bold uppercase tracking-widest text-gray-400">Готовый JSON-ответ для JS-плеера</label>
+                    <button onclick="copyResultJson()" id="btn-copy" disabled class="px-3 py-1 bg-gray-900 hover:bg-gray-800 border border-gray-800 rounded-lg text-[10px] font-medium text-gray-400 hover:text-white transition cursor-pointer flex items-center gap-1.5">
+                        <i class="fa-regular fa-copy"></i> Скопировать JSON
+                    </button>
+                </div>
+                
+                <div class="flex-1 bg-gray-950 border border-gray-800 rounded-2xl p-4 font-mono text-xs overflow-y-auto relative min-h-[450px]">
+                    <pre id="json-output-viewer" class="text-emerald-400 whitespace-pre-wrap"><span class="text-gray-600 italic">Здесь появится сгенерированный массив таймкодов после завершения работы ИИ...</span></pre>
+                    
+                    <!-- Оверлей загрузки при обработке ИИ -->
+                    <div id="ai-processing-overlay" class="absolute inset-0 bg-gray-950/90 backdrop-blur-sm hidden flex-col items-center justify-center text-center p-6 z-10">
+                        <i class="fa-solid fa-brain text-pink-500 text-5xl mb-4 animate-pulse"></i>
+                        <h4 class="text-sm font-bold text-white uppercase tracking-wider">Нейросеть обрабатывает данные</h4>
+                        <p class="text-xs text-gray-400 mt-1 max-w-xs">Whisper извлекает слова, а GPT-4o-mini выполняет смарт-перевод в контексте.</p>
+                        <div class="mt-4 px-3 py-1 bg-purple-950/50 border border-purple-800 text-purple-300 rounded-full text-[10px] font-mono animate-bounce">
+                            status: transcription & translation
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        // ─── Drag and Drop ──────────────────────────────────────────────────────
+        const dropZone = document.getElementById('video-drop-zone');
+        const fileInput = document.getElementById('video-file-input');
+        const fileNameDiv = document.getElementById('video-file-name');
+        const fileNameSpan = fileNameDiv.querySelector('span');
+
+        dropZone.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files[0]) {
+                fileNameSpan.textContent = `${fileInput.files[0].name} (${(fileInput.files[0].size / 1024 / 1024).toFixed(1)} MB)`;
+                fileNameDiv.classList.remove('hidden');
+            }
+        });
+
+        dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            if (e.dataTransfer.files[0]) {
+                fileInput.files = e.dataTransfer.files;
+                fileNameSpan.textContent = `${e.dataTransfer.files[0].name} (${(e.dataTransfer.files[0].size / 1024 / 1024).toFixed(1)} MB)`;
+                fileNameDiv.classList.remove('hidden');
+            }
+        });
+
+        // ─── Запуск AI Пайплайна ────────────────────────────────────────────────
+        document.getElementById('ai-pipeline-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const videoFile = fileInput.files[0];
+            if (!videoFile) {
+                showToast('Пожалуйста, выберите видеофайл', 'error');
+                return;
+            }
+
+            const videoId = document.getElementById('video-id').value;
+            const formData = new FormData();
+            formData.append('video_id', videoId);
+            formData.append('video_file', videoFile);
+
+            // Элементы интерфейса
+            const btn = document.getElementById('btn-start-pipeline');
+            const progressContainer = document.getElementById('pipeline-progress-container');
+            const progressBar = document.getElementById('upload-progress-bar');
+            const percentText = document.getElementById('progress-percent');
+            const statusText = document.getElementById('status-text');
+            const hintText = document.getElementById('hint-text');
+            const viewer = document.getElementById('json-output-viewer');
+            const aiOverlay = document.getElementById('ai-processing-overlay');
+            const copyBtn = document.getElementById('btn-copy');
+
+            // Блокируем форму
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Инициализация...</span>';
+            progressContainer.classList.remove('hidden');
+            copyBtn.disabled = true;
+            viewer.innerHTML = '';
+
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', '../api/ai/process-video.php');
+
+            // Отслеживание HTTP-загрузки видеофайла на сервер
+            xhr.upload.addEventListener('progress', (e) => {
+                if (e.lengthComputable) {
+                    const percent = Math.round((e.loaded / e.total) * 100);
+                    progressBar.style.width = `${percent}%`;
+                    percentText.textContent = `${percent}%`;
+                    statusText.textContent = 'Загрузка файла на сервер...';
+                }
+            });
+
+            // Когда файл загрузился, включается магия ИИ на бэкенде
+            xhr.upload.addEventListener('load', () => {
+                statusText.textContent = 'Работа AI-моделей...';
+                percentText.textContent = '🧠';
+                progressBar.classList.add('animate-pulse');
+                hintText.textContent = 'FFmpeg извлекает аудио, Whisper распознает пословные метки, а GPT переводит слова в контексте...';
+                aiOverlay.classList.remove('hidden');
+                aiOverlay.style.display = 'flex';
+            });
+
+            xhr.addEventListener('load', () => {
+                // Возвращаем интерфейс в норму
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> <span>Запустить AI-пайплайн</span>';
+                progressContainer.classList.add('hidden');
+                progressBar.classList.remove('animate-pulse');
+                aiOverlay.classList.add('hidden');
+                aiOverlay.style.display = 'none';
+
+                try {
+                    const response = JSON.parse(xhr.responseText);
+                    
+                    if (xhr.status === 200 && Array.isArray(response)) {
+                        showToast(`Пайплайн завершен! Распознано ${response.length} слов.`, 'success');
+                        // Выводим красивый JSON с подсветкой
+                        viewer.textContent = JSON.stringify(response, null, 2);
+                        copyBtn.disabled = false;
+                    } else {
+                        const errorMsg = response.error || 'Неизвестная ошибка сервера';
+                        showToast(errorMsg, 'error');
+                        viewer.innerHTML = `<span class="text-red-400">Ошибка обработки:\n${errorMsg}\n\nПодсказка:\n${response.hint || ''}</span>`;
+                    }
+                } catch (err) {
+                    showToast('Сервер вернул некорректный ответ', 'error');
+                    viewer.textContent = xhr.responseText;
+                }
+            });
+
+            xhr.addEventListener('error', () => {
+                showToast('Сетевая ошибка при запросе к серверу', 'error');
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> <span>Запустить AI-пайплайн</span>';
+                progressContainer.classList.add('hidden');
+                aiOverlay.classList.add('hidden');
+                aiOverlay.style.display = 'none';
+            });
+
+            xhr.send(formData);
+        });
+
+        // ─── Копирование результата ─────────────────────────────────────────────
+        function copyResultJson() {
+            const text = document.getElementById('json-output-viewer').textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('JSON успешно скопирован в буфер обмена!', 'success');
+            }).catch(() => {
+                showToast('Не удалось скопировать текст', 'error');
+            });
+        }
+
+        // ─── Toasts ─────────────────────────────────────────────────────────────
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            let bg = "bg-gray-900 border-gray-800 text-gray-200";
+            let icon = '<i class="fa-solid fa-circle-info text-purple-400"></i>';
+            if (type === 'success') { bg = "bg-emerald-950/90 border-emerald-800 text-emerald-200"; icon = '<i class="fa-solid fa-circle-check text-emerald-400"></i>'; }
+            if (type === 'error') { bg = "bg-red-950/90 border-red-800 text-red-200"; icon = '<i class="fa-solid fa-triangle-exclamation text-red-400"></i>'; }
+
+            toast.className = `flex items-center gap-3 px-4 py-3 rounded-xl border backdrop-blur-md shadow-xl text-xs font-medium transform transition-all duration-300 translate-y-10 opacity-0 ${bg}`;
+            toast.innerHTML = `${icon}<span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => toast.classList.remove('translate-y-10', 'opacity-0'), 50);
+            setTimeout(() => { toast.classList.add('opacity-0'); setTimeout(() => toast.remove(), 300); }, 5000);
+        }
+    </script>
+</body>
+</html>

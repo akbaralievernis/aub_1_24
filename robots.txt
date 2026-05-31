@@ -1,0 +1,29 @@
+User-agent: *
+Allow: /
+
+# Закрываем приватные/служебные эндпоинты
+Disallow: /admin/
+Disallow: /uploads/chat/
+Disallow: /uploads/help/
+Disallow: /api_ping.php
+Disallow: /deutsch_ai_proxy.php
+Disallow: /ai_analyze.php
+Disallow: /ai_tutor.php
+Disallow: /notifications.php
+Disallow: /messenger.php
+Disallow: /logout.php
+Disallow: /dashboard.php
+Disallow: /profile.php
+Disallow: /teacher_dashboard.php
+Disallow: /teacher_reviews.php
+Disallow: /teacher_assignments.php
+Disallow: /teacher_test_builder.php
+Disallow: /submit_assignment.php
+Disallow: /take_test.php
+Disallow: /data/
+
+# Не индексировать страницы с параметрами поиска и пагинации (защита от дублей)
+Disallow: /*?search=*
+Disallow: /*?page=*
+
+Sitemap: /sitemap.xml

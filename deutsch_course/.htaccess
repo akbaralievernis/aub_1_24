@@ -1,0 +1,71 @@
+# ============================================================================
+# DEUTSCHBLITZ — .htaccess (Настройки Apache)
+# ============================================================================
+# Размещается в корне проекта (рядом с index.html)
+# Нужен для корректной отдачи видео и субтитров браузером.
+# ============================================================================
+
+# Включаем RewriteEngine
+RewriteEngine On
+
+# ─── MIME-типы для видео и субтитров ────────────────────────────────────────
+AddType video/mp4 .mp4
+AddType video/webm .webm
+AddType video/ogg .ogv
+AddType video/quicktime .mov
+AddType text/vtt .vtt
+AddType application/octet-stream .mp4
+
+# ─── Разрешаем CORS для медиа-файлов (если фронтенд и бэкенд на разных доменах) ──
+<IfModule mod_headers.c>
+    Header set Access-Control-Allow-Origin "*"
+    Header set Access-Control-Allow-Methods "GET, POST, PUT, DELETE, OPTIONS"
+    Header set Access-Control-Allow-Headers "Content-Type, Authorization"
+</IfModule>
+
+# ─── Включаем Range Requests для видео (перемотка, буферизация) ─────────────
+# Apache обычно поддерживает это по умолчанию, но на всякий случай:
+<IfModule mod_setenvif.c>
+    SetEnvIf Request_Method "OPTIONS" IS_OPTIONS
+    Header always set Access-Control-Allow-Origin "*" env=IS_OPTIONS
+</IfModule>
+
+# ─── Защита от прямой загрузки системных файлов ─────────────────────────────
+# Запрещаем доступ к .sql файлам, .env, .git
+<FilesMatch "\.(sql|env|git|ini|conf)$">
+    Order deny,allow
+    Deny from all
+</FilesMatch>
+
+# ─── Кэширование статических файлов (видео, картинки, шрифты) ────────────────
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType video/mp4 "access plus 1 month"
+    ExpiresByType video/webm "access plus 1 month"
+    ExpiresByType image/jpeg "access plus 1 month"
+    ExpiresByType image/png "access plus 1 month"
+    ExpiresByType image/webp "access plus 1 month"
+    ExpiresByType text/css "access plus 1 week"
+    ExpiresByType application/javascript "access plus 1 week"
+    ExpiresByType font/woff2 "access plus 1 year"
+</IfModule>
+
+# ─── Увеличиваем лимиты для загрузки больших файлов ─────────────────────────
+# (Дублирует php.ini — нужно настроить и там тоже)
+<IfModule mod_php.c>
+    php_value upload_max_filesize 200M
+    php_value post_max_size 210M
+    php_value max_execution_time 300
+    php_value max_input_time 300
+    php_value memory_limit 256M
+</IfModule>
+
+# ─── Предотвращаем листинг директорий ───────────────────────────────────────
+Options -Indexes
+
+# ─── Убираем trailing slash (SEO) ──────────────────────────────────────────
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(.+)/$ /$1 [R=301,L]
+
+# ─── Дефолтный файл ─────────────────────────────────────────────────────────
+DirectoryIndex index.html index.php

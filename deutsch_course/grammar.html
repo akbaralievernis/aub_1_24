@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>DeutschBlitz — Грамматика</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <link rel="stylesheet" href="./css/style.css" />
+  <link rel="stylesheet" href="./css/animations.css" />
+  <style>
+    .grammar-card { background: var(--surface); border: 1px solid var(--stroke); border-radius: 18px; padding: 24px; margin-bottom: 20px; }
+    .grammar-card h3 { margin-top: 0; color: #f59e0b; border-bottom: 2px solid rgba(245,158,11,0.1); padding-bottom: 10px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+    th, td { padding: 12px; text-align: left; border-bottom: 1px solid var(--stroke); }
+    th { color: var(--text-muted); font-size: 13px; text-transform: uppercase; }
+    .example { font-style: italic; color: var(--text-muted); font-size: 14px; margin-top: 5px; }
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; margin-right: 5px; }
+    .tag-nom { background: rgba(59,130,246,0.1); color: #3b82f6; }
+    .tag-akk { background: rgba(16,185,129,0.1); color: #10b981; }
+    .tag-dat { background: rgba(245,158,11,0.1); color: #f59e0b; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">DB</div>
+        <div class="brand-text"><div class="brand-title">DeutschBlitz</div><div class="brand-subtitle">Грамматика</div></div>
+      </div>
+      <nav class="nav">
+        <a class="nav-item" href="index.html"><i class="fa-solid fa-house"></i><span>Главная</span></a>
+        <a class="nav-item" href="courses.html"><i class="fa-solid fa-film"></i><span>Видео-курсы</span></a>
+        <a class="nav-item" href="assistant.html"><i class="fa-solid fa-robot"></i><span>ИИ Ассистент</span></a>
+        <a class="nav-item" href="vocabulary.html"><i class="fa-solid fa-book"></i><span>Словарь</span></a>
+        <a class="nav-item active" href="grammar.html"><i class="fa-solid fa-pen-to-square"></i><span>Грамматика</span></a>
+      </nav>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="mission"><strong>Правила и таблицы</strong></div>
+      </header>
+
+      <main class="content">
+        <section class="page reveal">
+          <div class="page-head">
+            <h1>Грамматика</h1>
+            <p>Основные правила немецкого языка в кратком изложении.</p>
+          </div>
+
+          <div class="grammar-card">
+            <h3><i class="fa-solid fa-table"></i> Определенные артикли</h3>
+            <table>
+              <thead>
+                <tr><th>Падеж</th><th>Мужской (m)</th><th>Женский (f)</th><th>Средний (n)</th><th>Мн. число (pl)</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><span class="tag tag-nom">Nominativ</span></td><td>der</td><td>die</td><td>das</td><td>die</td></tr>
+                <tr><td><span class="tag tag-akk">Akkusativ</span></td><td>den</td><td>die</td><td>das</td><td>die</td></tr>
+                <tr><td><span class="tag tag-dat">Dativ</span></td><td>dem</td><td>der</td><td>dem</td><td>den ...n</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="grammar-card">
+            <h3><i class="fa-solid fa-clock"></i> Время Perfekt (Прошедшее)</h3>
+            <p>Образуется: <strong>haben / sein</strong> + <strong>Partizip II</strong></p>
+            <div class="example">Ich habe Deutsch gelernt. (Я учил немецкий)</div>
+            <div class="example">Ich bin nach Hause gegangen. (Я пошел домой)</div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

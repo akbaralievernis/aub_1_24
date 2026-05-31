@@ -1,0 +1,20 @@
+version: 2
+updates:
+  # Обновляет версии GitHub Actions (FTP-Deploy-Action, setup-php и т.д.)
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "ci"
+      include: "scope"
+
+  # Если когда-нибудь подключишь Composer-пакеты — раскомментируй:
+  # - package-ecosystem: "composer"
+  #   directory: "/"
+  #   schedule:
+  #     interval: "weekly"
+  #   open-pull-requests-limit: 5
+  #   commit-message:
+  #     prefix: "deps"

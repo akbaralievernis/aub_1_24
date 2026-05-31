@@ -1,0 +1,155 @@
+name: Deploy → InfinityFree (FTP)
+
+# Запускается:
+#  - при push в main / master
+#  - вручную из вкладки Actions (workflow_dispatch)
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: 'Зачем деплой (для лога)'
+        required: false
+        default: 'manual'
+
+concurrency:
+  # Только один деплой за раз — никаких гонок FTP
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Push files via FTP
+    runs-on: ubuntu-latest
+    # Дополнительная защита: только владелец репо может запускать deploy вручную
+    if: github.actor == github.repository_owner || github.event_name == 'push'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # Не качаем историю — нам нужны только текущие файлы
+          fetch-depth: 1
+          # Если используешь LFS — раскомментируй:
+          # lfs: true
+
+      # ──────────────────────────────────────────────────────────────────
+      # 1. (опционально) Composer install — закомментировано:
+      #    на InfinityFree нет SSH, чтобы запустить composer на сервере,
+      #    поэтому собираем vendor/ локально в Actions и заливаем.
+      #    Если ты НЕ используешь Composer-пакеты — оставь закомментированным.
+      # ──────────────────────────────────────────────────────────────────
+      # - name: Setup PHP
+      #   uses: shivammathur/setup-php@v2
+      #   with:
+      #     php-version: '8.1'
+      #     coverage: none
+      #     tools: composer:v2
+      #
+      # - name: Install Composer deps (prod)
+      #   run: composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist
+
+      # ──────────────────────────────────────────────────────────────────
+      # 2. Sanity: не дать утечь секретам случайно
+      # ──────────────────────────────────────────────────────────────────
+      - name: Block accidental secret commits
+        run: |
+          set -e
+          if [ -f config.local.php ]; then
+            echo "::error::config.local.php обнаружен в репозитории — это файл с локальными секретами, его НЕ должно быть в Git."
+            exit 1
+          fi
+          if grep -RIn --include='*.php' --include='*.json' --include='*.yml' \
+              -E '(sk-(proj-)?[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16})' . \
+              --exclude-dir={.git,vendor,node_modules,uploads}; then
+            echo "::error::Обнаружен похожий на API-ключ паттерн. Удалите и отзовите ключ."
+            exit 1
+          fi
+          echo "✅ Секретов не найдено в коде"
+
+      # ──────────────────────────────────────────────────────────────────
+      # 3. FTP-deploy
+      # ──────────────────────────────────────────────────────────────────
+      - name: FTP-Deploy
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          # InfinityFree даёт эти данные на странице "FTP Accounts" в панели:
+          #   Server: ftpupload.net  (или ftp.<host>.42web.io)
+          #   Username: if0_xxxxxxxx
+          #   Password: <FTP-пароль из панели, НЕ от vistapanel>
+          server:    ${{ secrets.FTP_HOST }}
+          username:  ${{ secrets.FTP_USER }}
+          password:  ${{ secrets.FTP_PASS }}
+          port:      21
+          protocol:  ftp        # InfinityFree НЕ поддерживает FTPS на бесплатном тарифе
+          # ВАЖНО: на InfinityFree корень сайта — папка htdocs/, а не корень FTP.
+          server-dir: htdocs/
+
+          # Локальная папка, которую заливаем. По умолчанию — текущая.
+          local-dir: ./
+
+          # Лог-уровень для отладки. Поменяй на "minimal" когда всё взлетит.
+          log-level: standard
+
+          # Без чистого старта — инкрементально, по хешу .ftp-deploy-sync-state.json
+          dry-run: false
+          dangerous-clean-slate: false
+
+          # ──────────────────────────────────────────────────────────
+          # ЧТО НЕ ЗАЛИВАТЬ.  Этот список ВАЖЕН — секреты, пользователь-
+          # ские файлы и dev-мусор остаются на хостинге неприкосновенными.
+          # ──────────────────────────────────────────────────────────
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.github/**
+            **/.vscode/**
+            **/.idea/**
+            **/.DS_Store
+            **/Thumbs.db
+            **/*.log
+            **/error_log
+            **/debug.log
+            **/node_modules/**
+            **/tests/**
+            **/.env
+            **/.env.*
+            **/config.local.php
+            **/composer.lock
+
+            # Пользовательский контент — НЕ трогаем после первого деплоя:
+            uploads/**
+
+            # Локальные флаги миграции (создаются на сервере сами):
+            data/**
+
+            # Удалённые/legacy подпроекты — реши, нужны ли они на проде:
+            #   php-student-portal/**
+            #   dohod/**
+            #   deutsch_course/**
+
+            # Документация:
+            README.md
+            DEPLOY.md
+            *.md
+
+      # ──────────────────────────────────────────────────────────────────
+      # 4. (опционально) Ping продакшен после деплоя — лёгкая проверка
+      # ──────────────────────────────────────────────────────────────────
+      - name: Smoke check
+        if: success() && env.HEALTHCHECK_URL != ''
+        env:
+          HEALTHCHECK_URL: ${{ secrets.HEALTHCHECK_URL }}
+        run: |
+          echo "Проверяю $HEALTHCHECK_URL ..."
+          status=$(curl -sS -o /dev/null -w '%{http_code}' "$HEALTHCHECK_URL" || echo 000)
+          echo "HTTP $status"
+          if [ "$status" != "200" ] && [ "$status" != "302" ]; then
+            echo "::warning::Сайт ответил $status — проверьте вручную."
+          fi
+
+      - name: Done
+        run: |
+          echo "✅ Деплой завершён."
+          echo "URL: https://${{ vars.SITE_URL || 'okuspace.42web.io' }}"

@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>DeutschBlitz — ИИ Ассистент</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <link rel="stylesheet" href="./css/style.css?v=2" />
+  <link rel="stylesheet" href="./css/animations.css?v=2" />
+  <style>
+    .assistant-layout {
+      display: grid;
+      grid-template-columns: 1fr 420px;
+      gap: 20px;
+      height: calc(100vh - 180px);
+    }
+    @media (max-width: 900px) {
+      .assistant-layout { grid-template-columns: 1fr; height: auto; }
+    }
+    .chat-panel { display: flex; flex-direction: column; height: 100%; }
+    .chat-history {
+      flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px;
+      background: var(--bg-2, #0d1117); border-radius: 16px 16px 0 0; border: 1px solid var(--stroke);
+    }
+    .chat-msg { display: flex; gap: 10px; align-items: flex-start; }
+    .chat-msg.user { flex-direction: row-reverse; }
+    .avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+    .chat-msg.bot .avatar { background: linear-gradient(135deg, #3b82f6, #8b5cf6); }
+    .chat-msg.user .avatar { background: linear-gradient(135deg, #059669, #0284c7); }
+    .bubble { max-width: 75%; padding: 12px 16px; border-radius: 18px; font-size: 14px; line-height: 1.6; }
+    .chat-msg.bot .bubble { background: var(--surface, #161b22); border: 1px solid var(--stroke); border-top-left-radius: 4px; }
+    .chat-msg.user .bubble { background: linear-gradient(135deg, #059669, #0284c7); color: white; border-top-right-radius: 4px; }
+    .chat-input-bar { display: flex; gap: 10px; padding: 12px; background: var(--surface, #161b22); border: 1px solid var(--stroke); border-radius: 0 0 16px 16px; }
+    .chat-input-bar textarea { flex: 1; resize: none; border: 1px solid var(--stroke); border-radius: 12px; padding: 10px 14px; background: var(--bg-2, #0d1117); color: var(--text); }
+    .mode-tabs { display: flex; gap: 6px; margin-bottom: 16px; }
+    .mode-tab { padding: 7px 16px; border-radius: 20px; border: 1px solid var(--stroke); font-size: 12px; font-weight: 700; cursor: pointer; background: var(--surface); color: var(--text-muted); }
+    .mode-tab.active { background: #3b82f6; color: white; border-color: #3b82f6; }
+    .info-card { background: var(--surface); border: 1px solid var(--stroke); border-radius: 16px; padding: 20px; margin-bottom: 16px; }
+    .corrected-text { font-size: 16px; font-weight: 600; padding: 12px 16px; background: rgba(5,150,105,0.1); border: 1px solid rgba(5,150,105,0.25); border-radius: 12px; }
+    .error-highlight { color: #f97316; font-weight: 700; background: rgba(249,115,22,0.12); padding: 0 3px; border-radius: 4px; }
+    .mic-btn { width: 44px; height: 44px; border-radius: 50%; border: none; cursor: pointer; background: var(--bg-2, #0d1117); color: var(--text-muted); }
+    .mic-btn.active { background: #ef4444; color: white; animation: pulse 1s infinite; }
+    @keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,0.4)} 50%{box-shadow:0 0 0 8px rgba(239,68,68,0)} }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">DB</div>
+        <div class="brand-text"><div class="brand-title">DeutschBlitz</div><div class="brand-subtitle">V2.0 Modern</div></div>
+      </div>
+      <nav class="nav">
+        <a class="nav-item" href="index_v2.html"><i class="fa-solid fa-house"></i><span>Главная</span></a>
+        <a class="nav-item" href="courses_v2.html"><i class="fa-solid fa-film"></i><span>Видео-курсы</span></a>
+        <a class="nav-item active" href="assistant_v2.html"><i class="fa-solid fa-robot"></i><span>ИИ Ассистент</span></a>
+      </nav>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="mission"><strong>ИИ Ассистент (Версия 2.0)</strong></div>
+      </header>
+
+      <main class="content">
+        <div class="mode-tabs">
+          <button class="mode-tab active" onclick="setMode('correction',this)">Проверка текста</button>
+          <button class="mode-tab" onclick="setMode('question',this)">Задать вопрос</button>
+          <button class="mode-tab" onclick="setMode('translate',this)">Перевод DE→RU</button>
+        </div>
+
+        <div class="assistant-layout">
+          <div class="chat-panel">
+            <div class="chat-history" id="chat">
+              <div class="chat-msg bot"><div class="avatar">🤖</div><div class="bubble">Привет! Я обновленный ИИ-ассистент. Напиши что-нибудь на немецком.</div></div>
+            </div>
+            <div class="chat-input-bar">
+              <button class="mic-btn" id="micBtn"><i class="fa-solid fa-microphone"></i></button>
+              <textarea id="chatInput" rows="2" placeholder="Schreib auf Deutsch..."></textarea>
+              <button class="btn" id="sendBtn" style="padding:10px 20px; background:#3b82f6; color:white; border:none; border-radius:12px; cursor:pointer;"><i class="fa-solid fa-paper-plane"></i></button>
+            </div>
+          </div>
+
+          <div class="info-panel">
+            <div class="info-card">
+              <h4 style="margin-top:0">Ответ ИИ</h4>
+              <div id="aiStatus" style="margin-bottom:10px"></div>
+              <div id="correctedBlock" class="corrected-text" style="display:none"></div>
+              <div id="explainBlock" style="margin-top:10px; font-size:14px; color:var(--text-muted)"></div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const API_PROXY = '../deutsch_ai_proxy.php';
+    let currentMode = 'correction';
+
+    function setMode(mode, btn) {
+      currentMode = mode;
+      document.querySelectorAll('.mode-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    async function sendMessage() {
+      const inp = document.getElementById('chatInput');
+      const text = inp.value.trim();
+      if (!text) return;
+      inp.value = '';
+
+      appendMsg('user', text);
+      const thinkId = 'think-' + Date.now();
+      appendMsg('bot', '...', thinkId);
+
+      try {
+        const res = await fetch(API_PROXY, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: text, context: currentMode === 'correction' ? 'german_correction' : (currentMode === 'translate' ? 'german_translate' : 'german_question') })
+        });
+        const data = await res.json();
+        document.getElementById(thinkId).closest('.chat-msg').remove();
+
+        if (data.error) { appendMsg('bot', 'Ошибка: ' + data.error); return; }
+
+        const corrected = data.correctedDe || data.answer || data.translation || text;
+        const explain = data.explainRu || '';
+        
+        appendMsg('bot', corrected + (explain ? '<br><small>' + explain + '</small>' : ''));
+        
+        document.getElementById('correctedBlock').style.display = 'block';
+        document.getElementById('correctedBlock').innerHTML = corrected;
+        document.getElementById('explainBlock').innerHTML = explain;
+      } catch(e) {
+        appendMsg('bot', 'Ошибка соединения с сервером.');
+      }
+    }
+
+    function appendMsg(who, html, id='') {
+      const chat = document.getElementById('chat');
+      const wrap = document.createElement('div');
+      wrap.className = `chat-msg ${who}`;
+      if (id) wrap.id = id;
+      const bub = document.createElement('div');
+      bub.className = 'bubble';
+      bub.innerHTML = html;
+      wrap.appendChild(bub);
+      chat.appendChild(wrap);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    document.getElementById('sendBtn').onclick = sendMessage;
+    document.getElementById('chatInput').onkeydown = e => { if(e.key==='Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } };
+  </script>
+</body>
+</html>

@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="ru" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deutschblitz — Админ-панель</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0B0E14;
+            color: #F3F4F6;
+        }
+        .glow-purple { box-shadow: 0 0 20px rgba(168, 85, 247, 0.5); }
+        .glow-pink { box-shadow: 0 0 20px rgba(236, 72, 153, 0.5); }
+        .gradient-text {
+            background: linear-gradient(135deg, #C084FC 0%, #EC4899 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .gradient-bg { background: linear-gradient(135deg, #8B5CF6 0%, #EC4899 100%); }
+        .card-glass {
+            background: rgba(25, 30, 44, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        /* Drag-and-drop зона */
+        .drop-zone {
+            border: 2px dashed rgba(139, 92, 246, 0.4);
+            transition: all 0.3s ease;
+        }
+        .drop-zone.dragover {
+            border-color: #EC4899;
+            background: rgba(236, 72, 153, 0.05);
+            box-shadow: inset 0 0 30px rgba(236, 72, 153, 0.1);
+        }
+        /* Прогресс-бар загрузки */
+        .upload-progress { height: 4px; background: #1F2937; border-radius: 2px; overflow: hidden; }
+        .upload-progress-bar {
+            height: 100%;
+            background: linear-gradient(135deg, #8B5CF6 0%, #EC4899 100%);
+            transition: width 0.3s ease;
+            border-radius: 2px;
+        }
+        /* Анимации */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .fade-in { animation: fadeIn 0.3s ease forwards; }
+        /* Кастомный скроллбар */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0B0E14; }
+        ::-webkit-scrollbar-thumb { background: #1F2937; border-radius: 3px; }
+        /* Скрытый input[type=file] */
+        .file-input-hidden { display: none; }
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden">
+
+    <!-- Header админки -->
+    <header class="h-14 border-b border-gray-800 bg-[#0B0E14]/90 backdrop-blur-md px-6 flex items-center justify-between shrink-0 z-30">
+        <div class="flex items-center gap-3">
+            <a href="../index.html" class="w-8 h-8 rounded-lg bg-gray-900 border border-gray-800 flex items-center justify-center text-gray-400 hover:text-white transition" title="Вернуться на сайт">
+                <i class="fa-solid fa-arrow-left text-sm"></i>
+            </a>
+            <div class="w-8 h-8 rounded-lg gradient-bg flex items-center justify-center text-white font-black text-xs glow-purple">DB</div>
+            <span class="font-black text-sm tracking-wider text-white">ADMIN <span class="gradient-text">PANEL</span></span>
+        </div>
+        <div class="flex items-center gap-2 text-xs text-gray-500">
+            <i class="fa-solid fa-database text-emerald-500"></i>
+            <span id="db-status">Подключено</span>
+        </div>
+    </header>
+
+    <!-- Основной контент -->
+    <div class="flex flex-1 overflow-hidden">
+        <!-- Боковое меню -->
+        <aside class="w-52 bg-[#0B0E14] border-r border-gray-800 flex flex-col shrink-0 py-4">
+            <nav class="flex flex-col gap-1 px-2">
+                <button onclick="switchTab('upload-video')" id="tab-btn-upload-video" class="admin-nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl bg-purple-950/30 text-white border border-purple-500/30 transition-all text-xs font-medium">
+                    <i class="fa-solid fa-video text-purple-400 w-4 text-center"></i>
+                    <span>Загрузить видео</span>
+                </button>
+                <button onclick="switchTab('upload-vtt')" id="tab-btn-upload-vtt" class="admin-nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-gray-500 hover:text-gray-200 hover:bg-gray-900/50 transition-all text-xs font-medium">
+                    <i class="fa-solid fa-closed-captioning w-4 text-center"></i>
+                    <span>Загрузить субтитры</span>
+                </button>
+                <button onclick="switchTab('video-list')" id="tab-btn-video-list" class="admin-nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-gray-500 hover:text-gray-200 hover:bg-gray-900/50 transition-all text-xs font-medium">
+                    <i class="fa-solid fa-list w-4 text-center"></i>
+                    <span>Список видео</span>
+                </button>
+                <button onclick="switchTab('vtt-parser')" id="tab-btn-vtt-parser" class="admin-nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-gray-500 hover:text-gray-200 hover:bg-gray-900/50 transition-all text-xs font-medium">
+                    <i class="fa-solid fa-code w-4 text-center"></i>
+                    <span>VTT → JSON тестер</span>
+                </button>
+            </nav>
+
+            <div class="mt-auto px-4 py-3 border-t border-gray-800">
+                <div class="text-[10px] text-gray-600 font-medium uppercase tracking-wider mb-1">Статус сервера</div>
+                <div class="flex items-center gap-1.5 text-[10px] text-emerald-500 font-medium">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    PHP + MySQL
+                </div>
+                <div class="text-[10px] text-gray-600 mt-0.5">XAMPP / MAMP / Apache</div>
+            </div>
+        </aside>
+
+        <!-- Рабочая область -->
+        <main class="flex-1 overflow-y-auto bg-[#0B0E14] p-8">
+
+            <!-- ═══ РАЗДЕЛ 1: Загрузка видео ═══ -->
+            <div id="section-upload-video" class="max-w-3xl fade-in space-y-6">
+                <div>
+                    <h1 class="text-2xl font-black text-white tracking-tight">Загрузить новый видеоурок</h1>
+                    <p class="text-xs text-gray-400 mt-1">Добавьте видеофайл (MP4), обложку и заполните метаданные. После этого загрузите VTT-субтитры.</p>
+                </div>
+
+                <!-- Форма загрузки видео -->
+                <form id="video-upload-form" class="card-glass rounded-2xl border border-gray-800 p-6 space-y-5">
+
+                    <!-- Названия -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1.5">Название (немецкий) *</label>
+                            <input type="text" id="video-title-de" required placeholder="Morgengespräch im Café"
+                                class="w-full bg-gray-950 border border-gray-800 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-purple-500 transition placeholder:text-gray-600">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1.5">Название (русский) *</label>
+                            <input type="text" id="video-title-ru" required placeholder="Утренний разговор в кафе"
+                                class="w-full bg-gray-950 border border-gray-800 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-purple-500 transition placeholder:text-gray-600">
+                        </div>
+                    </div>
+
+                    <!-- Описание -->
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1.5">Описание</label>
+                        <textarea id="video-description" rows="2" placeholder="Краткое описание видеоурока..."
+                            class="w-full bg-gray-950 border border-gray-800 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-purple-500 transition placeholder:text-gray-600 resize-none"></textarea>
+                    </div>
+
+                    <!-- Уровень + Категория -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1.5">Уровень сложности</label>
+                            <select id="video-difficulty" class="w-full bg-gray-950 border border-gray-800 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-purple-500 transition">
+                                <option value="A1">A1 — Anfänger (Начинающий)</option>
+                                <option value="A2">A2 — Grundstufe (Базовый)</option>
+                                <option value="B1" selected>B1 — Mittelstufe (Средний)</option>
+                                <option value="B2">B2 — Fortgeschritten (Продвинутый)</option>
+                                <option value="C1">C1 — Experte (Эксперт)</option>
+                                <option value="C2">C2 — Muttersprachler (Носитель)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1.5">Категория</label>
+                            <select id="video-category" class="w-full bg-gray-950 border border-gray-800 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-purple-500 transition">
+                                <option value="Кафе">Кафе</option>
+                                <option value="Ресторан">Ресторан</option>
+                                <option value="Работа">Работа</option>
+                                <option value="Путешествие">Путешествие</option>
+                                <option value="Покупки">Покупки</option>
+                                <option value="Здоровье">Здоровье</option>
+                                <option value="Быт">Быт</option>
+                                <option value="Общение">Общение</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Drag-and-drop зона для ВИДЕО -->
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1.5">Видеофайл (MP4/WebM/OGG) — до 200 MB</label>
+                        <div id="video-drop-zone" class="drop-zone rounded-xl p-8 text-center cursor-pointer">
+                            <i class="fa-solid fa-film text-3xl text-gray-600 mb-3 block"></i>
+                            <p class="text-xs text-gray-400 font-medium">Перетащите видео сюда или <span class="text-purple-400 underline">выберите файл</span></p>
+                            <p class="text-[10px] text-gray-600 mt-1">.mp4, .webm, .ogg, .mov</p>
+                            <input type="file" id="video-file-input" accept="video/*,.mp4,.webm,.ogg,.mov" class="file-input-hidden">
+                            <div id="video-file-name" class="mt-3 text-xs text-emerald-400 font-medium hidden">
+                                <i class="fa-solid fa-check-circle mr-1"></i>
+                                <span></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Drag-and-drop зона для ОБЛОЖКИ -->
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1.5">Обложка (необязательно)</label>
+                        <div id="thumb-drop-zone" class="drop-zone rounded-xl p-6 text-center cursor-pointer">
+                            <i class="fa-solid fa-image text-2xl text-gray-600 mb-2 block"></i>
+                            <p class="text-xs text-gray-400 font-medium">Перетащите картинку или <span class="text-purple-400 underline">выберите</span></p>
+                            <input type="file" id="thumb-file-input" accept="image/*" class="file-input-hidden">
+                            <div id="thumb-file-name" class="mt-2 text-xs text-emerald-400 font-medium hidden">
+                                <i class="fa-solid fa-check-circle mr-1"></i>
+                                <span></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Альтернатива: внешний URL -->
+                    <div class="border-t border-gray-800 pt-4">
+                        <p class="text-[10px] text-gray-600 mb-2">Или укажите внешний URL видео (вместо загрузки файла):</p>
+                        <input type="url" id="video-external-url" placeholder="https://example.com/video.mp4"
+                            class="w-full bg-gray-950 border border-gray-800 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-purple-500 transition placeholder:text-gray-600">
+                    </div>
+
+                    <!-- Кнопка загрузки -->
+                    <button type="submit" id="btn-upload-video" class="w-full py-3 gradient-bg hover:opacity-90 text-white font-bold text-xs rounded-xl transition shadow-lg glow-purple flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <span>Загрузить видеоурок</span>
+                    </button>
+
+                    <!-- Прогресс-бар загрузки -->
+                    <div id="video-upload-progress" class="hidden">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[10px] text-gray-400 font-medium" id="upload-status-text">Загрузка...</span>
+                            <span class="text-[10px] text-gray-400 font-mono" id="upload-percent">0%</span>
+                        </div>
+                        <div class="upload-progress">
+                            <div id="upload-progress-bar" class="upload-progress-bar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- Результат загрузки -->
+                <div id="video-upload-result" class="hidden card-glass rounded-2xl border border-gray-800 p-6 fade-in">
+                    <div class="flex items-center gap-3 mb-4">
+                        <i class="fa-solid fa-circle-check text-emerald-400 text-xl"></i>
+                        <div>
+                            <h3 class="text-sm font-bold text-white">Видео успешно загружено!</h3>
+                            <p class="text-xs text-gray-400" id="result-video-info"></p>
+                        </div>
+                    </div>
+                    <div class="bg-gray-950 p-4 rounded-xl border border-gray-900 text-xs text-gray-300 space-y-2">
+                        <p>✅ Следующий шаг — загрузите VTT-субтитры для этого видео:</p>
+                        <button onclick="switchTab('upload-vtt')" class="px-4 py-2 bg-pink-600 hover:bg-pink-700 text-white font-bold text-[11px] rounded-lg transition cursor-pointer">
+                            <i class="fa-solid fa-arrow-right mr-1"></i> Перейти к загрузке субтитров
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ═══ РАЗДЕЛ 2: Загрузка VTT ═══ -->
+            <div id="section-upload-vtt" class="max-w-3xl hidden fade-in space-y-6">
+                <div>
+                    <h1 class="text-2xl font-black text-white tracking-tight">Загрузить субтитры (.vtt)</h1>
+                    <p class="text-xs text-gray-400 mt-1">Загрузите немецкие и русские субтитры для существующего видеоурока.</p>
+                </div>
+
+                <form id="vtt-upload-form" class="card-glass rounded-2xl border border-gray-800 p-6 space-y-5">
+                    <!-- Выбор видео -->
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1.5">Выберите видео</label>
+                        <select id="vtt-video-select" class="w-full bg-gray-950 border border-gray-800 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-purple-500 transition">
+                            <option value="">— Загрузка списка видео... —</option>
+                        </select>
+                    </div>
+
+                    <!-- Язык дорожки -->
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1.5">Язык субтитров</label>
+                        <div class="flex gap-3">
+                            <label class="flex-1 cursor-pointer">
+                                <input type="radio" name="vtt-language" value="de" checked class="hidden peer">
+                                <div class="p-3 rounded-xl border border-gray-800 text-center bg-gray-950 peer-checked:border-purple-500 peer-checked:bg-purple-950/30 peer-checked:text-white transition-all">
+                                    <div class="text-lg mb-0.5">🇩🇪</div>
+                                    <div class="text-[10px] font-bold text-gray-300 peer-checked:text-white">Deutsch</div>
+                                </div>
+                            </label>
+                            <label class="flex-1 cursor-pointer">
+                                <input type="radio" name="vtt-language" value="ru" class="hidden peer">
+                                <div class="p-3 rounded-xl border border-gray-800 text-center bg-gray-950 peer-checked:border-purple-500 peer-checked:bg-purple-950/30 peer-checked:text-white transition-all">
+                                    <div class="text-lg mb-0.5">🇷🇺</div>
+                                    <div class="text-[10px] font-bold text-gray-300 peer-checked:text-white">Русский</div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- VTT Drop Zone -->
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1.5">VTT-файл субтитров</label>
+                        <div id="vtt-drop-zone" class="drop-zone rounded-xl p-8 text-center cursor-pointer">
+                            <i class="fa-solid fa-closed-captioning text-3xl text-gray-600 mb-3 block"></i>
+                            <p class="text-xs text-gray-400 font-medium">Перетащите .vtt файл или <span class="text-purple-400 underline">выберите</span></p>
+                            <input type="file" id="vtt-file-input" accept=".vtt" class="file-input-hidden">
+                            <div id="vtt-file-name" class="mt-3 text-xs text-emerald-400 font-medium hidden">
+                                <i class="fa-solid fa-check-circle mr-1"></i>
+                                <span></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Предпросмотр VTT -->
+                    <div id="vtt-preview-container" class="hidden">
+                        <label class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1.5">Предпросмотр содержимого</label>
+                        <div class="bg-gray-950 border border-gray-900 rounded-xl p-4 max-h-48 overflow-y-auto">
+                            <pre id="vtt-preview-content" class="text-[10px] text-gray-400 font-mono whitespace-pre-wrap"></pre>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-3 gradient-bg hover:opacity-90 text-white font-bold text-xs rounded-xl transition shadow-lg glow-purple flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-upload"></i>
+                        <span>Загрузить и разобрать субтитры</span>
+                    </button>
+                </form>
+
+                <!-- Результат -->
+                <div id="vtt-upload-result" class="hidden card-glass rounded-2xl border border-gray-800 p-6 fade-in"></div>
+            </div>
+
+            <!-- ═══ РАЗДЕЛ 3: Список видео ═══ -->
+            <div id="section-video-list" class="max-w-5xl hidden fade-in space-y-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h1 class="text-2xl font-black text-white tracking-tight">Каталог видеоуроков</h1>
+                        <p class="text-xs text-gray-400 mt-1">Управление загруженными видео и субтитрами.</p>
+                    </div>
+                    <button onclick="loadVideoList()" class="text-xs bg-gray-900 hover:bg-gray-800 border border-gray-800 px-3 py-1.5 rounded-lg text-gray-300 transition cursor-pointer">
+                        <i class="fa-solid fa-arrows-rotate mr-1"></i> Обновить
+                    </button>
+                </div>
+
+                <div class="bg-gray-950 border border-gray-800 rounded-2xl overflow-hidden">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-gray-900/50 border-b border-gray-800 text-[10px] text-gray-400 uppercase tracking-wider font-bold">
+                                <th class="py-3 px-4">ID</th>
+                                <th class="py-3 px-4">Название</th>
+                                <th class="py-3 px-4">Уровень</th>
+                                <th class="py-3 px-4">Длит.</th>
+                                <th class="py-3 px-4">Субтитры</th>
+                                <th class="py-3 px-4">Просм.</th>
+                                <th class="py-3 px-4 text-right">Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody id="video-list-body" class="divide-y divide-gray-800/60 text-xs">
+                            <tr>
+                                <td colspan="7" class="py-8 text-center text-gray-600 italic">Загрузка списка видео...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ═══ РАЗДЕЛ 4: VTT → JSON Тестер ═══ -->
+            <div id="section-vtt-parser" class="max-w-5xl hidden fade-in space-y-6">
+                <div>
+                    <h1 class="text-2xl font-black text-white tracking-tight">VTT → JSON Конвертер</h1>
+                    <p class="text-xs text-gray-400 mt-1">Вставьте содержимое .vtt файла, чтобы увидеть, какой JSON получит фронтенд. Полезно для отладки субтитров.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Ввод VTT -->
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1.5">Вставьте содержимое .vtt файла:</label>
+                        <textarea id="vtt-input-text" rows="20" placeholder="WEBVTT&#10;&#10;00:00:02.500 --> 00:00:06.000&#10;Hallo, wie geht es dir?"
+                            class="w-full bg-gray-950 border border-gray-800 rounded-xl px-4 py-3 text-xs text-white font-mono focus:outline-none focus:border-purple-500 transition placeholder:text-gray-700 resize-none"></textarea>
+                    </div>
+
+                    <!-- Вывод JSON -->
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1.5">Результат (JSON):</label>
+                        <div id="vtt-output-json" class="w-full h-[460px] bg-gray-950 border border-gray-800 rounded-xl p-4 text-xs text-emerald-300 font-mono overflow-y-auto">
+                            <span class="text-gray-600 italic">Нажмите «Конвертировать» для просмотра результата...</span>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="parseVttPreview()" class="px-6 py-2.5 gradient-bg hover:opacity-90 text-white font-bold text-xs rounded-xl transition shadow-lg glow-purple flex items-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-bolt"></i>
+                    <span>Конвертировать VTT → JSON</span>
+                </button>
+
+                <!-- Информация о формате -->
+                <div class="card-glass rounded-2xl border border-gray-800 p-5 space-y-3">
+                    <h3 class="text-xs font-bold text-white uppercase tracking-wider">📋 Формат VTT-файла (Напоминание)</h3>
+                    <div class="bg-gray-950 p-4 rounded-xl border border-gray-900 text-[11px] text-gray-400 font-mono leading-relaxed">
+                        <span class="text-purple-400">WEBVTT</span><br><br>
+                        <span class="text-gray-600">1</span><br>
+                        <span class="text-amber-400">00:00:02.500</span> <span class="text-gray-600">--&gt;</span> <span class="text-amber-400">00:00:06.000</span><br>
+                        <span class="text-white">Hallo, wie geht es dir?</span><br><br>
+                        <span class="text-gray-600">2</span><br>
+                        <span class="text-amber-400">00:00:06.500</span> <span class="text-gray-600">--&gt;</span> <span class="text-amber-400">00:00:10.500</span><br>
+                        <span class="text-white">Guten Morgen! Einen Kaffee, bitte.</span>
+                    </div>
+                    <div class="text-[10px] text-gray-500 space-y-1">
+                        <p>• <strong class="text-gray-300">Номер реплики</strong> (опционально) — просто число на отдельной строке</p>
+                        <p>• <strong class="text-gray-300">Таймкод</strong> — формат <code class="text-amber-400">HH:MM:SS.mmm --> HH:MM:SS.mmm</code></p>
+                        <p>• <strong class="text-gray-300">Текст</strong> — может содержать HTML-теги (&lt;b&gt;, &lt;i&gt;), которые автоматически удаляются</p>
+                        <p>• <strong class="text-gray-300">Пустая строка</strong> разделяет реплики</p>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Toast-уведомления -->
+    <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+
+    <script>
+        // ─── НАСТРОЙКИ ──────────────────────────────────────────────────────────
+        const API_BASE = '/api';
+
+        // ─── Переключение вкладок ───────────────────────────────────────────────
+        function switchTab(tabId) {
+            // Скрываем все секции
+            document.querySelectorAll('[id^="section-"]').forEach(el => el.classList.add('hidden'));
+            // Показываем нужную
+            const target = document.getElementById(`section-${tabId}`);
+            if (target) target.classList.remove('hidden');
+
+            // Обновляем стили кнопок
+            document.querySelectorAll('.admin-nav-btn').forEach(btn => {
+                btn.className = "admin-nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl text-gray-500 hover:text-gray-200 hover:bg-gray-900/50 transition-all text-xs font-medium cursor-pointer";
+            });
+            const activeBtn = document.getElementById(`tab-btn-${tabId}`);
+            if (activeBtn) {
+                activeBtn.className = "admin-nav-btn flex items-center gap-3 px-3 py-2.5 rounded-xl bg-purple-950/30 text-white border border-purple-500/30 transition-all text-xs font-medium cursor-pointer";
+            }
+
+            // При открытии "Список видео" — загружаем данные
+            if (tabId === 'video-list') loadVideoList();
+            if (tabId === 'upload-vtt') loadVideoListForSelect();
+        }
+
+        // ─── Toast уведомления ──────────────────────────────────────────────────
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            let bg = "bg-gray-900 border-gray-800 text-gray-200";
+            let icon = '<i class="fa-solid fa-circle-info text-purple-400"></i>';
+            if (type === 'success') { bg = "bg-emerald-950/90 border-emerald-800 text-emerald-200"; icon = '<i class="fa-solid fa-circle-check text-emerald-400"></i>'; }
+            if (type === 'error') { bg = "bg-red-950/90 border-red-800 text-red-200"; icon = '<i class="fa-solid fa-triangle-exclamation text-red-400"></i>'; }
+
+            toast.className = `flex items-center gap-3 px-4 py-3 rounded-xl border backdrop-blur-md shadow-xl text-xs font-medium transform transition-all duration-300 translate-y-10 opacity-0 ${bg}`;
+            toast.innerHTML = `${icon}<span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => toast.classList.remove('translate-y-10', 'opacity-0'), 50);
+            setTimeout(() => { toast.classList.add('opacity-0'); setTimeout(() => toast.remove(), 300); }, 4000);
+        }
+
+        // ─── Drag-and-Drop хелпер ───────────────────────────────────────────────
+        function setupDropZone(dropZoneId, fileInputId, fileNameId) {
+            const dropZone = document.getElementById(dropZoneId);
+            const fileInput = document.getElementById(fileInputId);
+            const fileNameDiv = document.getElementById(fileNameId);
+            const fileNameSpan = fileNameDiv?.querySelector('span');
+
+            dropZone.addEventListener('click', () => fileInput.click());
+            fileInput.addEventListener('change', () => {
+                if (fileInput.files[0]) {
+                    fileNameSpan.textContent = `${fileInput.files[0].name} (${(fileInput.files[0].size / 1024 / 1024).toFixed(2)} MB)`;
+                    fileNameDiv.classList.remove('hidden');
+                }
+            });
+
+            dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+            dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+            dropZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('dragover');
+                if (e.dataTransfer.files[0]) {
+                    fileInput.files = e.dataTransfer.files;
+                    fileNameSpan.textContent = `${e.dataTransfer.files[0].name} (${(e.dataTransfer.files[0].size / 1024 / 1024).toFixed(2)} MB)`;
+                    fileNameDiv.classList.remove('hidden');
+                }
+            });
+        }
+
+        // Инициализируем все Drag-and-Drop зоны
+        setupDropZone('video-drop-zone', 'video-file-input', 'video-file-name');
+        setupDropZone('thumb-drop-zone', 'thumb-file-input', 'thumb-file-name');
+        setupDropZone('vtt-drop-zone', 'vtt-file-input', 'vtt-file-name');
+
+        // Предпросмотр VTT при выборе файла
+        document.getElementById('vtt-file-input').addEventListener('change', function() {
+            if (this.files[0]) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    document.getElementById('vtt-preview-content').textContent = e.target.result;
+                    document.getElementById('vtt-preview-container').classList.remove('hidden');
+                };
+                reader.readAsText(this.files[0]);
+            }
+        });
+
+
+        // ═══════════════════════════════════════════════════════════════════════
+        // ФОРМА: Загрузка видео
+        // ═══════════════════════════════════════════════════════════════════════
+        document.getElementById('video-upload-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const videoFile = document.getElementById('video-file-input').files[0];
+            const thumbFile = document.getElementById('thumb-file-input').files[0];
+            const externalUrl = document.getElementById('video-external-url').value.trim();
+
+            if (!videoFile && !externalUrl) {
+                showToast('Загрузите видеофайл или укажите внешний URL', 'error');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('video_title_de', document.getElementById('video-title-de').value);
+            formData.append('video_title_ru', document.getElementById('video-title-ru').value);
+            formData.append('video_description', document.getElementById('video-description').value);
+            formData.append('video_difficulty', document.getElementById('video-difficulty').value);
+            formData.append('video_category', document.getElementById('video-category').value);
+
+            if (videoFile) {
+                formData.append('video_file', videoFile);
+            }
+            if (thumbFile) {
+                formData.append('thumbnail_file', thumbFile);
+            }
+            if (externalUrl) {
+                formData.append('video_external_url', externalUrl);
+            }
+
+            // UI: Прогресс
+            const btn = document.getElementById('btn-upload-video');
+            const progressDiv = document.getElementById('video-upload-progress');
+            const progressBar = document.getElementById('upload-progress-bar');
+            const percentText = document.getElementById('upload-percent');
+            const statusText = document.getElementById('upload-status-text');
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Загрузка...</span>';
+            progressDiv.classList.remove('hidden');
+
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', `${API_BASE}/upload-video.php`);
+
+            xhr.upload.addEventListener('progress', (e) => {
+                if (e.lengthComputable) {
+                    const percent = Math.round((e.loaded / e.total) * 100);
+                    progressBar.style.width = `${percent}%`;
+                    percentText.textContent = `${percent}%`;
+                    statusText.textContent = percent < 100 ? 'Загрузка видеофайла...' : 'Сохранение в базу данных...';
+                }
+            });
+
+            xhr.addEventListener('load', () => {
+                try {
+                    const data = JSON.parse(xhr.responseText);
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> <span>Загрузить видеоурок</span>';
+                    progressDiv.classList.add('hidden');
+
+                    if (data.success) {
+                        showToast('Видео успешно загружено!', 'success');
+                        document.getElementById('video-upload-result').classList.remove('hidden');
+                        document.getElementById('result-video-info').textContent = `ID: ${data.data.video_id} | Slug: ${data.data.slug} | Длительность: ${data.data.duration_sec}с`;
+                    } else {
+                        showToast(data.error || 'Ошибка загрузки', 'error');
+                    }
+                } catch (err) {
+                    showToast('Сервер вернул некорректный ответ', 'error');
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> <span>Загрузить видеоурок</span>';
+                }
+            });
+
+            xhr.addEventListener('error', () => {
+                showToast('Ошибка сети. Проверьте подключение к серверу.', 'error');
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> <span>Загрузить видеоурок</span>';
+                progressDiv.classList.add('hidden');
+            });
+
+            xhr.send(formData);
+        });
+
+
+        // ═══════════════════════════════════════════════════════════════════════
+        // ФОРМА: Загрузка VTT
+        // ═══════════════════════════════════════════════════════════════════════
+        document.getElementById('vtt-upload-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const videoId = document.getElementById('vtt-video-select').value;
+            const language = document.querySelector('input[name="vtt-language"]:checked').value;
+            const vttFile = document.getElementById('vtt-file-input').files[0];
+
+            if (!videoId) { showToast('Выберите видео из списка', 'error'); return; }
+            if (!vttFile) { showToast('Выберите VTT-файл', 'error'); return; }
+
+            const formData = new FormData();
+            formData.append('mode', 'upload');
+            formData.append('video_id', videoId);
+            formData.append('language', language);
+            formData.append('label', language === 'de' ? 'Deutsch' : 'Русский');
+            formData.append('vtt_file', vttFile);
+
+            const btn = this.querySelector('button[type="submit"]');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Загрузка и парсинг...';
+
+            fetch(`${API_BASE}/upload-vtt.php`, { method: 'POST', body: formData })
+                .then(r => r.json())
+                .then(data => {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-upload"></i> <span>Загрузить и разобрать субтитры</span>';
+
+                    const resultDiv = document.getElementById('vtt-upload-result');
+                    resultDiv.classList.remove('hidden');
+
+                    if (data.success) {
+                        resultDiv.innerHTML = `
+                            <div class="flex items-center gap-3 mb-4">
+                                <i class="fa-solid fa-circle-check text-emerald-400 text-xl"></i>
+                                <div>
+                                    <h3 class="text-sm font-bold text-white">Субтитры загружены!</h3>
+                                    <p class="text-xs text-gray-400">Реплик разобрано: ${data.data.cues_count}</p>
+                                </div>
+                            </div>
+                            <div class="bg-gray-950 p-4 rounded-xl border border-gray-900 text-[11px] text-gray-300 font-mono max-h-48 overflow-y-auto">
+                                ${JSON.stringify(data.data.cues_preview, null, 2)}
+                            </div>
+                        `;
+                        showToast(`Субтитры (${language}) загружены! ${data.data.cues_count} реплик`, 'success');
+                    } else {
+                        resultDiv.innerHTML = `
+                            <div class="flex items-center gap-3">
+                                <i class="fa-solid fa-circle-xmark text-red-400 text-xl"></i>
+                                <div>
+                                    <h3 class="text-sm font-bold text-white">Ошибка</h3>
+                                    <p class="text-xs text-gray-400">${data.error}</p>
+                                    ${data.details ? `<pre class="text-[10px] text-gray-500 mt-2">${JSON.stringify(data.details, null, 2)}</pre>` : ''}
+                                </div>
+                            </div>
+                        `;
+                        showToast(data.error, 'error');
+                    }
+                })
+                .catch(() => {
+                    showToast('Ошибка сети', 'error');
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-upload"></i> <span>Загрузить и разобрать субтитры</span>';
+                });
+        });
+
+
+        // ═══════════════════════════════════════════════════════════════════════
+        // Загрузка списка видео (для select и таблицы)
+        // ═══════════════════════════════════════════════════════════════════════
+        async function loadVideoListForSelect() {
+            const select = document.getElementById('vtt-video-select');
+            try {
+                const resp = await fetch(`${API_BASE}/subtitles.php?video_id=1`); // Тест подключения
+                const data = await fetch(`${API_BASE}/subtitles.php?video_id=1`);
+                // Лучше отдельный эндпоинт для списка — делаем через subtitles с видео=1,
+                // но нам нужен список всех видео. Пока используем заглушку или fetch к API.
+                // Для простоты сделаем запрос через существующий API.
+                select.innerHTML = '<option value="">— Выберите видео —</option>';
+                select.innerHTML += '<option value="1">Утренний разговор в кафе (B1)</option>';
+                select.innerHTML += '<option value="2">Заказ еды в ресторане (A2)</option>';
+                select.innerHTML += '<option value="3">Собеседование в IT-компанию (B2)</option>';
+            } catch {
+                select.innerHTML = '<option value="">— Ошибка подключения к серверу —</option>';
+            }
+        }
+
+        async function loadVideoList() {
+            const tbody = document.getElementById('video-list-body');
+
+            try {
+                // Запрашиваем видео по очереди (в будущем добавить эндпоинт GET /api/videos.php)
+                // Сейчас показываем статический список + данные из субтитров API
+                const testSubs = await fetch(`${API_BASE}/subtitles.php?video_id=1`).then(r => r.json());
+                
+                let html = '';
+                const videos = [
+                    { id: 1, title: 'Утренний разговор в кафе', de: 'Morgengespräch im Café', level: 'B1', duration: '0:25', subs: '✅ DE + RU', views: 0, cat: 'Кафе' },
+                    { id: 2, title: 'Заказ еды в ресторане', de: 'Essen bestellen', level: 'A2', duration: '3:45', subs: '⏳ Не загружены', views: 0, cat: 'Ресторан' },
+                    { id: 3, title: 'Собеседование в IT', de: 'Vorstellungsgespräch', level: 'B2', duration: '5:10', subs: '⏳ Не загружены', views: 0, cat: 'Работа' },
+                ];
+
+                videos.forEach(v => {
+                    html += `
+                        <tr class="hover:bg-gray-900/40 transition">
+                            <td class="py-3 px-4 text-gray-500 font-mono">${v.id}</td>
+                            <td class="py-3 px-4">
+                                <div class="font-bold text-white text-xs">${v.title}</div>
+                                <div class="text-[10px] text-gray-500">${v.de}</div>
+                            </td>
+                            <td class="py-3 px-4"><span class="bg-purple-950/60 text-purple-300 px-2 py-0.5 rounded text-[10px] font-bold">${v.level}</span></td>
+                            <td class="py-3 px-4 text-gray-400 text-[11px]">${v.duration}</td>
+                            <td class="py-3 px-4 text-[11px]">${v.subs}</td>
+                            <td class="py-3 px-4 text-gray-500 text-[11px]">${v.views}</td>
+                            <td class="py-3 px-4 text-right">
+                                <button onclick="switchTab('upload-vtt'); document.getElementById('vtt-video-select').value=${v.id}" class="text-pink-400 hover:text-pink-300 text-[10px] font-medium cursor-pointer">Субтитры</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+
+                tbody.innerHTML = html;
+            } catch {
+                tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-gray-600 italic">Не удалось подключиться к серверу</td></tr>';
+            }
+        }
+
+
+        // ═══════════════════════════════════════════════════════════════════════
+        // VTT → JSON Тестер (клиентский парсер для отладки)
+        // ═══════════════════════════════════════════════════════════════════════
+        function parseVttPreview() {
+            const input = document.getElementById('vtt-input-text').value.trim();
+            const output = document.getElementById('vtt-output-json');
+
+            if (!input) {
+                output.innerHTML = '<span class="text-red-400">Вставьте содержимое .vtt файла!</span>';
+                return;
+            }
+
+            try {
+                const cues = parseVttString(input);
+                output.textContent = JSON.stringify(cues, null, 2);
+            } catch (e) {
+                output.innerHTML = `<span class="text-red-400">Ошибка: ${e.message}</span>`;
+            }
+        }
+
+        /**
+         * Клиентский парсер VTT — идентичная логика PHP-парсеру.
+         * Используется только для превью в админ-панели.
+         */
+        function parseVttString(vttContent) {
+            const content = vttContent.replace(/\r\n/g, '\n').replace(/\r/g, '\n').replace(/^\xEF\xBB\xBF/, '');
+
+            if (!content.match(/^WEBVTT/im)) {
+                throw new Error('Файл не начинается с WEBVTT');
+            }
+
+            // Удаляем STYLE и NOTE секции
+            const cleaned = content.replace(/STYLE\s*\n.*?\n\n/gs, '\n\n').replace(/NOTE\s*\n.*?\n\n/gs, '\n\n');
+            const blocks = cleaned.split(/\n{2,}/);
+            const cues = [];
+            let index = 0;
+
+            for (const block of blocks) {
+                const trimmed = block.trim();
+                if (!trimmed || /^WEBVTT/i.test(trimmed)) continue;
+
+                const lines = trimmed.split('\n');
+                let timeIdx = null;
+
+                for (let i = 0; i < lines.length; i++) {
+                    if (lines[i].includes('-->')) { timeIdx = i; break; }
+                }
+                if (timeIdx === null) continue;
+
+                const match = lines[timeIdx].match(/(\d{1,2}:)?(\d{2}):(\d{2}\.\d{1,3})\s*-->\s*(\d{1,2}:)?(\d{2}):(\d{2}\.\d{1,3})/);
+                if (!match) continue;
+
+                const toSeconds = (h, m, s) => {
+                    const hours = parseInt(h || '0');
+                    return (hours * 3600) + (parseInt(m) * 60) + parseFloat(s);
+                };
+
+                const start = toSeconds(match[1], match[2], match[3]);
+                const end = toSeconds(match[4], match[5], match[6]);
+                const text = lines.slice(timeIdx + 1).join('\n').trim().replace(/<[^>]*>/g, '').replace(/\s+/g, ' ');
+
+                if (!text) continue;
+
+                cues.push({
+                    time: parseFloat(start.toFixed(3)),
+                    duration: parseFloat((end - start).toFixed(3)),
+                    text_de: text
+                });
+                index++;
+            }
+
+            return cues;
+        }
+
+        // ─── При загрузке ──────────────────────────────────────────────────────
+        document.addEventListener('DOMContentLoaded', () => {
+            loadVideoListForSelect();
+        });
+    </script>
+</body>
+</html>

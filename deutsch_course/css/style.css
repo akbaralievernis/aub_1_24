@@ -1,0 +1,106 @@
+/* ============================================================
+   DeutschBlitz — Основные стили платформы
+   Премиальный Dark Mode | Glassmorphism | Neon Glow
+   ============================================================ */
+
+/* Кастомные стили и переменные для премиального Dark Mode */
+body {
+    font-family: 'Inter', sans-serif;
+    background-color: #0B0E14;
+    color: #F3F4F6;
+    overflow-x: hidden;
+}
+
+/* Кастомный скроллбар */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+::-webkit-scrollbar-track {
+    background: #0B0E14;
+}
+::-webkit-scrollbar-thumb {
+    background: #1F2937;
+    border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #374151;
+}
+
+/* Фиолетовое/розовое неоновое свечение */
+.glow-purple {
+    box-shadow: 0 0 20px rgba(168, 85, 247, 0.5);
+}
+.glow-pink {
+    box-shadow: 0 0 20px rgba(236, 72, 153, 0.5);
+}
+.glow-text-pink {
+    text-shadow: 0 0 15px rgba(236, 72, 153, 0.6);
+}
+
+/* Градиенты для текста и фонов */
+.gradient-text {
+    background: linear-gradient(135deg, #C084FC 0%, #EC4899 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.gradient-bg {
+    background: linear-gradient(135deg, #8B5CF6 0%, #EC4899 100%);
+}
+.gradient-bg-hover:hover {
+    background: linear-gradient(135deg, #7C3AED 0%, #DB2777 100%);
+}
+.card-glass {
+    background: rgba(25, 30, 44, 0.7);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Анимация пульсации для акцентов */
+@keyframes subtlePulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.02); }
+}
+.pulse-slow {
+    animation: subtlePulse 4s infinite ease-in-out;
+}
+
+/* Стили для интерактивных слов в субтитрах */
+.interactive-word {
+    display: inline-block;
+    margin: 0 3px;
+    padding: 2px 6px;
+    border-radius: 6px;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+    border-bottom: 2px dotted rgba(255,255,255,0.3);
+}
+.interactive-word:hover {
+    color: #FF79C6;
+    background-color: rgba(236, 72, 153, 0.15);
+    border-bottom-color: #EC4899;
+    transform: translateY(-2px) scale(1.05);
+    text-shadow: 0 0 8px rgba(236, 72, 153, 0.4);
+}
+.interactive-word.active-word {
+    color: #FFF;
+    background-color: #EC4899;
+    border-bottom-color: transparent;
+    transform: translateY(-2px) scale(1.05);
+    box-shadow: 0 4px 12px rgba(236, 72, 153, 0.5);
+}
+
+/* Всплывающая подсказка (Tooltip) */
+.custom-tooltip {
+    z-index: 1000;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+/* Анимации появления */
+.fade-in {
+    animation: fadeIn 0.3s ease forwards;
+}
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+}

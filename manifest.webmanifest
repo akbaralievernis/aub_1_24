@@ -1,0 +1,21 @@
+{
+  "name": "OkuSpace — Студенческий портал",
+  "short_name": "OkuSpace",
+  "description": "Современный студенческий портал МФТИТ ОшГУ. Задания, проекты, ИИ-тьютор и рейтинг.",
+  "start_url": "/index.php",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f8fafc",
+  "theme_color": "#e50914",
+  "lang": "ru",
+  "categories": ["education", "productivity"],
+  "icons": [
+    {
+      "src": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23e50914'/><path d='M50 25L20 45L50 65L80 45L50 25Z' fill='white'/><path d='M50 10L53 18L62 21L53 24L50 32L47 24L38 21L47 18L50 10Z' fill='white'/></svg>",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>DeutschBlitz — Видео-курсы</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <link rel="stylesheet" href="./css/style.css" />
+  <link rel="stylesheet" href="./css/animations.css" />
+  <style>
+    .lessons-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .lesson-thumb {
+      background: var(--bg-2, #0d1117);
+      border: 2px solid var(--stroke);
+      border-radius: 16px;
+      padding: 16px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .lesson-thumb:hover { border-color: #3b82f6; transform: translateY(-3px); }
+    .lesson-thumb.active { border-color: #3b82f6; background: rgba(59,130,246,0.08); }
+    .lesson-thumb h4 { font-size: 14px; font-weight: 700; margin: 8px 0 4px; }
+    .lesson-thumb p { font-size: 12px; color: var(--text-muted); line-height: 1.4; }
+    .video-area {
+      background: #000;
+      border-radius: 16px;
+      overflow: hidden;
+      aspect-ratio: 16/9;
+      margin-bottom: 16px;
+    }
+    .video-area iframe { width: 100%; height: 100%; border: none; }
+    .worksheet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 700px) { .worksheet-grid { grid-template-columns: 1fr; } }
+    .exercise-card {
+      background: var(--surface);
+      border: 1px solid var(--stroke);
+      border-radius: 14px;
+      padding: 18px;
+    }
+    .exercise-card h4 { font-size: 13px; font-weight: 700; margin-bottom: 12px; color: var(--text-muted); text-transform: uppercase; }
+    .exercise-card input, .exercise-card textarea {
+      width: 100%; padding: 8px 12px; border: 1px solid var(--stroke);
+      border-radius: 10px; font-family: inherit; font-size: 14px;
+      background: var(--bg-2, #0d1117); color: var(--text);
+    }
+    .check-btn { margin-top: 10px; }
+    .answer-correct { color: #10b981; font-size: 13px; font-weight: 600; }
+    .answer-wrong   { color: #ef4444; font-size: 13px; font-weight: 600; }
+    .level-tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .level-tab {
+      padding: 6px 16px; border-radius: 20px; border: 1px solid var(--stroke);
+      font-size: 12px; font-weight: 700; cursor: pointer; background: var(--surface);
+      color: var(--text-muted); font-family: inherit;
+    }
+    .level-tab.active { background: #f59e0b; color: #0d1117; border-color: #f59e0b; }
+  </style>
+</head>
+<body>
+  <div class="toast-container" id="toastContainer"></div>
+  <button class="blitz-fab hidden" id="blitzFab" title="Сохранить в словарь">⚡</button>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">DB</div>
+        <div class="brand-text">
+          <div class="brand-title">DeutschBlitz</div>
+          <div class="brand-subtitle">0 → B2 к сентябрю</div>
+        </div>
+      </div>
+      <nav class="nav">
+        <a class="nav-item" href="index.html"><i class="fa-solid fa-house"></i><span>Главная</span></a>
+        <a class="nav-item active" href="courses.html"><i class="fa-solid fa-film"></i><span>Видео-курсы</span></a>
+        <a class="nav-item" href="assistant.html"><i class="fa-solid fa-robot"></i><span>ИИ Ассистент</span></a>
+        <a class="nav-item" href="vocabulary.html"><i class="fa-solid fa-book"></i><span>Словарь</span></a>
+        <a class="nav-item" href="grammar.html"><i class="fa-solid fa-pen-to-square"></i><span>Грамматика</span></a>
+        <a class="nav-item" href="progress.html"><i class="fa-solid fa-chart-line"></i><span>Прогресс</span></a>
+      </nav>
+      <section class="vocab">
+        <div class="vocab-header">
+          <h3><i class="fa-solid fa-bolt"></i> Словарь</h3>
+          <button class="btn-icon" id="clearVocabBtn"><i class="fa-solid fa-trash"></i></button>
+        </div>
+        <div class="vocab-list" id="vocabList"></div>
+        <div class="vocab-footer">
+          <button class="btn btn-secondary btn-full" id="exportVocabBtn"><i class="fa-solid fa-download"></i> Экспорт</button>
+        </div>
+      </section>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <button class="btn-icon sidebar-toggle" id="sidebarToggle"><i class="fa-solid fa-bars"></i></button>
+        <div class="mission">
+          <div class="mission-label">
+            <span class="chip chip-gold"><i class="fa-solid fa-film"></i> Видео-курсы</span>
+            <strong id="currentLessonTitle">Begrüßung & Sich vorstellen</strong>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn-icon" id="themeToggleBtn"><i class="fa-solid fa-moon"></i></button>
+        </div>
+      </header>
+
+      <main class="content">
+        <section class="page reveal">
+          <div class="page-head" style="margin-bottom:16px">
+            <div><h1>Видео‑курсы</h1><p>Выбери урок — смотри, практикуйся, сохраняй слова в словарь.</p></div>
+          </div>
+
+          <!-- Level tabs -->
+          <div class="level-tabs">
+            <button class="level-tab active" onclick="filterLevel('all',this)">Все</button>
+            <button class="level-tab" onclick="filterLevel('A1',this)">A1 — Начало</button>
+            <button class="level-tab" onclick="filterLevel('A2',this)">A2 — Базовый</button>
+            <button class="level-tab" onclick="filterLevel('B1',this)">B1 — Средний</button>
+            <button class="level-tab" onclick="filterLevel('B2',this)">B2 — Выше среднего</button>
+          </div>
+
+          <!-- Lesson list -->
+          <div class="lessons-list" id="lessonList"></div>
+
+          <!-- Video player + worksheet -->
+          <div class="grid-cards" style="grid-template-columns:1.4fr 1fr">
+            <div>
+              <div class="card reveal" style="padding:0;overflow:hidden;">
+                <div class="video-area">
+                  <iframe id="videoFrame" src="https://www.youtube.com/embed/T4JcWLN7kro?rel=0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowfullscreen title="Deutsch Lektion"></iframe>
+                </div>
+                <div style="padding:16px">
+                  <div id="lessonExamples" class="ai-output" style="min-height:60px;font-size:14px;line-height:1.7;">
+                    Ich heiße Ernis. Ich komme aus Kirgisistan. Ich lerne Deutsch jeden Tag.
+                  </div>
+                  <p class="muted small">Выдели слово/фразу → появится ⚡ кнопка для сохранения в словарь.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Worksheet -->
+            <div class="card reveal" style="overflow-y:auto;max-height:600px;">
+              <div class="card-header"><i class="fa-solid fa-file-pen"></i><h3 id="worksheetTitle">Worksheet: Begrüßung</h3></div>
+              <div id="worksheetContent">
+                <div class="exercise-card">
+                  <h4>1. Заполни пропуски</h4>
+                  <div class="field">
+                    <label>Ich ___ Ernis. (heißen)</label>
+                    <input id="ex1" placeholder="heiße / heißt / heißen" />
+                    <div id="ex1-result"></div>
+                  </div>
+                  <div class="field" style="margin-top:8px">
+                    <label>___ kommen Sie? – Ich komme aus Kirgisistan.</label>
+                    <input id="ex2" placeholder="Wo / Was / Wie" />
+                    <div id="ex2-result"></div>
+                  </div>
+                  <button class="btn btn-secondary check-btn" onclick="checkEx1()">Проверить</button>
+                </div>
+                <div class="exercise-card" style="margin-top:12px">
+                  <h4>2. Составь предложение</h4>
+                  <div class="field">
+                    <label>Напиши 2 предложения о себе (на немецком):</label>
+                    <textarea id="freeWrite" rows="4" placeholder="Ich heiße ... Ich komme aus ..."></textarea>
+                  </div>
+                  <a class="btn btn-secondary" id="sendToAI" href="./assistant.html">
+                    <i class="fa-solid fa-robot"></i> Проверить с ИИ
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const lessons = [
+      { id: 'T4JcWLN7kro', level: 'A1', title: 'Begrüßung & Sich vorstellen', desc: 'Приветствия и знакомство.',
+        examples: 'Hallo! Guten Morgen! Ich heiße Ernis. Ich komme aus Kirgisistan. Wie heißen Sie?',
+        ex: [{q:'Ich ___ Ernis. (heißen)', a:'heiße'},{q:'___ kommen Sie?', a:'Wo'}],
+        ws: 'Begrüßung' },
+      { id: 'ouPzHOKzBi4', level: 'A1', title: 'Artikel: der / die / das', desc: 'Артикли — быстро и понятно.',
+        examples: 'der Tisch, die Lampe, das Buch. Der Mann, die Frau, das Kind.',
+        ex: [{q:'___ Tisch (Tisch = m.)',a:'der'},{q:'___ Frau (Frau = f.)', a:'die'}],
+        ws: 'Artikel' },
+      { id: 'j98PNh3KnfE', level: 'A2', title: 'Perfekt Basics', desc: 'haben/sein + Partizip II.',
+        examples: 'Ich habe Deutsch gelernt. Ich bin nach Hause gegangen. Er hat Kaffee getrunken.',
+        ex: [{q:'Ich ___ Deutsch gelernt. (haben)', a:'habe'},{q:'Ich ___ nach Hause gegangen. (sein)',a:'bin'}],
+        ws: 'Perfekt' },
+      { id: 'OtBJKAiWpHo', level: 'A2', title: 'Akkusativ & Dativ', desc: 'Падежи — кому? кого? что?',
+        examples: 'Ich gebe dem Mann das Buch. Ich sehe den Mann. Ich helfe dem Kind.',
+        ex: [{q:'Ich sehe ___ Mann. (Akkusativ, m.)', a:'den'},{q:'Ich helfe ___ Kind. (Dativ, n.)',a:'dem'}],
+        ws: 'Akkusativ/Dativ' },
+      { id: 'HuFxPX1Ck9Y', level: 'B1', title: 'Konjunktiv II', desc: 'Сослагательное наклонение.',
+        examples: 'Ich würde gern Deutsch lernen. Wenn ich Zeit hätte, würde ich reisen.',
+        ex: [{q:'Ich ___ gern reisen. (würden)', a:'würde'},{q:'Wenn ich Zeit ___. (haben)', a:'hätte'}],
+        ws: 'Konjunktiv II' },
+      { id: 'xNQa8FPbKKk', level: 'B1', title: 'Relativsätze', desc: 'Придаточные определительные предложения.',
+        examples: 'Das ist das Buch, das ich lese. Der Mann, der hier steht, ist mein Freund.',
+        ex: [{q:'Das Buch, ___ ich lese, ist interessant.', a:'das'},{q:'Der Mann, ___ hier steht.', a:'der'}],
+        ws: 'Relativsätze' },
+      { id: 'ZZKXSh7DKWY', level: 'B2', title: 'Passiv', desc: 'Страдательный залог.',
+        examples: 'Das Buch wird gelesen. Die Aufgabe wurde gemacht. Das Fenster ist geöffnet worden.',
+        ex: [{q:'Das Buch ___ gelesen. (werden, Präsens)', a:'wird'},{q:'Die Aufgabe ___ gemacht. (werden, Präteritum)', a:'wurde'}],
+        ws: 'Passiv' },
+      { id: 'KLxs_im1mNc', level: 'B2', title: 'Trennbare Verben', desc: 'Отделяемые глаголы — как и куда.',
+        examples: 'Ich stehe um 7 Uhr auf. Er ruft mich an. Sie kommen um 8 Uhr an.',
+        ex: [{q:'Ich stehe um 7 Uhr ___. (aufstehen)', a:'auf'},{q:'Er ruft mich ___. (anrufen)', a:'an'}],
+        ws: 'Trennbare Verben' },
+    ];
+
+    let activeLesson = lessons[0];
+    let currentFilter = 'all';
+
+    function renderLessons() {
+      const list = document.getElementById('lessonList');
+      const filtered = currentFilter === 'all' ? lessons : lessons.filter(l => l.level === currentFilter);
+      list.innerHTML = filtered.map((l, i) => `
+        <div class="lesson-thumb ${l.id === activeLesson.id ? 'active' : ''}" onclick="selectLesson('${l.id}')">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <span class="chip chip-gold"><i class="fa-solid fa-layer-group"></i> ${l.level}</span>
+            <span class="pill mono">${i+1}</span>
+          </div>
+          <h4>${l.title}</h4>
+          <p>${l.desc}</p>
+        </div>
+      `).join('');
+    }
+
+    function selectLesson(id) {
+      activeLesson = lessons.find(l => l.id === id) || lessons[0];
+      document.getElementById('videoFrame').src = `https://www.youtube.com/embed/${id}?rel=0`;
+      document.getElementById('currentLessonTitle').textContent = activeLesson.title;
+      document.getElementById('lessonExamples').innerHTML = activeLesson.examples;
+      document.getElementById('worksheetTitle').textContent = 'Worksheet: ' + activeLesson.ws;
+      renderWorksheet();
+      renderLessons();
+    }
+
+    function renderWorksheet() {
+      const l = activeLesson;
+      document.getElementById('worksheetContent').innerHTML = `
+        <div class="exercise-card">
+          <h4>1. Заполни пропуски</h4>
+          ${l.ex.map((e,i) => `
+            <div class="field" style="margin-bottom:10px">
+              <label>${e.q}</label>
+              <input id="wsex${i}" placeholder="ваш ответ..." data-answer="${e.a}" />
+              <div id="wsex${i}-result"></div>
+            </div>
+          `).join('')}
+          <button class="btn btn-secondary check-btn" onclick="checkWorksheet()">Проверить</button>
+        </div>
+        <div class="exercise-card" style="margin-top:12px">
+          <h4>2. Свободное письмо</h4>
+          <div class="field">
+            <label>Составь 2 предложения по теме «${l.ws}»:</label>
+            <textarea id="freeWriteWS" rows="4" placeholder="Schreib auf Deutsch..."></textarea>
+          </div>
+          <a class="btn btn-secondary" href="./assistant.html">
+            <i class="fa-solid fa-robot"></i> Проверить с ИИ
+          </a>
+        </div>
+      `;
+    }
+
+    function checkWorksheet() {
+      activeLesson.ex.forEach((e, i) => {
+        const inp = document.getElementById(`wsex${i}`);
+        const res = document.getElementById(`wsex${i}-result`);
+        if (!inp || !res) return;
+        const val = inp.value.trim().toLowerCase();
+        const ans = e.a.toLowerCase();
+        if (val === ans) {
+          res.innerHTML = `<span class="answer-correct">✅ Верно! «${e.a}»</span>`;
+          inp.style.borderColor = '#10b981';
+        } else if (val) {
+          res.innerHTML = `<span class="answer-wrong">❌ Ответ: «${e.a}»</span>`;
+          inp.style.borderColor = '#ef4444';
+        }
+      });
+    }
+
+    function checkEx1() {
+      const checks = [{id:'ex1',a:'heiße'},{id:'ex2',a:'Wo'}];
+      checks.forEach(c => {
+        const inp = document.getElementById(c.id);
+        const res = document.getElementById(c.id+'-result');
+        if (!inp||!res) return;
+        const val = inp.value.trim().toLowerCase();
+        res.innerHTML = val === c.a.toLowerCase()
+          ? `<span class="answer-correct">✅ Верно!</span>`
+          : `<span class="answer-wrong">❌ Правильно: «${c.a}»</span>`;
+      });
+    }
+
+    function filterLevel(level, btn) {
+      currentFilter = level;
+      document.querySelectorAll('.level-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderLessons();
+    }
+
+    // Load from URL params
+    const params = new URLSearchParams(location.search);
+    const vp = params.get('video');
+    if (vp) {
+      const found = lessons.find(l => l.id === vp);
+      if (found) { activeLesson = found; }
+    }
+
+    renderLessons();
+    renderWorksheet();
+    document.getElementById('currentLessonTitle').textContent = activeLesson.title;
+    document.getElementById('videoFrame').src = `https://www.youtube.com/embed/${activeLesson.id}?rel=0`;
+    document.getElementById('lessonExamples').innerHTML = activeLesson.examples;
+  </script>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
