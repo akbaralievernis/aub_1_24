@@ -39,8 +39,16 @@ if ($request->isPost()) {
 
                 $verifyToken = bin2hex(random_bytes(32));
 
-                $pdo->prepare('INSERT INTO users (full_name, email, password_hash, role, verification_token) VALUES (?, ?, ?, ?, ?)')
-                    ->execute([$fullName, $email, $hash, UserRole::Student->value, $verifyToken]);
+                // ✨ Первый зарегистрированный пользователь автоматически становится админом.
+                // Так удобнее настраивать сайт — не нужно лезть в БД руками.
+                $isFirstUser = (int) db_value('SELECT COUNT(*) FROM users') === 0;
+                $role        = $isFirstUser ? UserRole::Admin->value : UserRole::Student->value;
+
+                // Админу — сразу верифицированный email (без письма)
+                $verifiedAt = $isFirstUser ? date('Y-m-d H:i:s') : null;
+
+                $pdo->prepare('INSERT INTO users (full_name, email, password_hash, role, verification_token, verified_at) VALUES (?, ?, ?, ?, ?, ?)')
+                    ->execute([$fullName, $email, $hash, $role, $verifyToken, $verifiedAt]);
 
                 $userId = (int) $pdo->lastInsertId();
 
@@ -71,10 +79,14 @@ if ($request->isPost()) {
                 auth_login([
                     'id'        => $userId,
                     'full_name' => $fullName,
-                    'role'      => UserRole::Student->value,
+                    'role'      => $role,
                 ]);
 
-                flash_set('success', 'Добро пожаловать, ' . $fullName . '! 🎉');
+                if ($isFirstUser) {
+                    flash_set('success', '👑 Вы зарегистрированы как первый АДМИНИСТРАТОР сайта. Зайдите в /admin/ для настроек.');
+                } else {
+                    flash_set('success', 'Добро пожаловать, ' . $fullName . '! 🎉');
+                }
                 redirect('dashboard.php');
 
             } catch (\Throwable $e) {

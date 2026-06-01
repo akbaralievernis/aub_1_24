@@ -33,18 +33,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $error = 'Этот email уже зарегистрирован.';
             } else {
                 $hash = password_hash($password, PASSWORD_DEFAULT);
-                $pdo->prepare("INSERT INTO users (full_name, email, password_hash, role) VALUES (?,?,?,'teacher')")
-                    ->execute([$fullName, $email, $hash]);
+
+                // Первый пользователь в системе становится админом, даже если регается как учитель
+                $isFirstUser = (int) db_value('SELECT COUNT(*) FROM users') === 0;
+                $role        = $isFirstUser ? 'admin' : 'teacher';
+
+                $pdo->prepare("INSERT INTO users (full_name, email, password_hash, role, verified_at) VALUES (?,?,?,?,NOW())")
+                    ->execute([$fullName, $email, $hash, $role]);
                 $newId = (int)$pdo->lastInsertId();
                 $pdo->prepare("INSERT INTO student_profiles (user_id) VALUES (?)")->execute([$newId]);
 
                 $_SESSION['user_id']   = $newId;
                 $_SESSION['full_name'] = $fullName;
                 $_SESSION['email']     = $email;
-                $_SESSION['role']      = 'teacher';
+                $_SESSION['role']      = $role;
 
-                flash_set('success', 'Добро пожаловать, ' . $fullName . '! Вы зарегистрированы как учитель.');
-                redirect('teacher_dashboard.php');
+                if ($isFirstUser) {
+                    flash_set('success', '👑 Вы зарегистрированы как АДМИНИСТРАТОР сайта. Зайдите в /admin/ для настроек.');
+                    redirect('admin/index.php');
+                } else {
+                    flash_set('success', 'Добро пожаловать, ' . $fullName . '! Вы зарегистрированы как учитель.');
+                    redirect('teacher_dashboard.php');
+                }
             }
         }
     }
