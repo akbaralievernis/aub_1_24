@@ -57,12 +57,97 @@ if (isset($_SESSION['user_id'])) {
 }
 
 // ── Auto-Migration (выполняется ОДИН РАЗ; флаг хранится локально) ─────────
-$migrationFlag = __DIR__ . '/data/.schema_v5.flag';
+$migrationFlag = __DIR__ . '/data/.schema_v6.flag';
 $runMigration  = !is_file($migrationFlag) || isset($_GET['__force_migrate']);
 if ($runMigration) {
 try {
     $pdo = db();
     if (!is_dir(__DIR__ . '/data')) @mkdir(__DIR__ . '/data', 0755, true);
+
+    // ── БАЗОВЫЕ ТАБЛИЦЫ (раньше ожидались импортированными из schema.sql) ──
+    // users
+    $pdo->exec("CREATE TABLE IF NOT EXISTS users (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        full_name VARCHAR(120) NOT NULL,
+        email VARCHAR(190) NOT NULL UNIQUE,
+        password_hash VARCHAR(255) NOT NULL,
+        role ENUM('student','teacher','admin') NOT NULL DEFAULT 'student',
+        is_premium TINYINT(1) DEFAULT 0,
+        last_seen DATETIME DEFAULT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
+
+    // subjects
+    $pdo->exec("CREATE TABLE IF NOT EXISTS subjects (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        name VARCHAR(255) NOT NULL,
+        description TEXT NULL,
+        icon VARCHAR(50) NULL,
+        teacher_id INT UNSIGNED DEFAULT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
+
+    // projects
+    $pdo->exec("CREATE TABLE IF NOT EXISTS projects (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        user_id INT UNSIGNED NOT NULL,
+        subject_id INT UNSIGNED DEFAULT NULL,
+        title VARCHAR(255) NOT NULL,
+        description TEXT NULL,
+        link_url VARCHAR(500) DEFAULT NULL,
+        tags VARCHAR(255) DEFAULT NULL,
+        file_path VARCHAR(255) DEFAULT NULL,
+        file_original_name VARCHAR(255) DEFAULT NULL,
+        file_size INT DEFAULT 0,
+        is_public TINYINT(1) DEFAULT 1,
+        status ENUM('draft','submitted','reviewing','approved','rejected') DEFAULT 'draft',
+        grade VARCHAR(50) DEFAULT NULL,
+        teacher_comment TEXT NULL,
+        views INT UNSIGNED DEFAULT 0,
+        submitted_at DATETIME DEFAULT NULL,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        INDEX (user_id),
+        INDEX (subject_id),
+        INDEX (status)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
+
+    // notifications
+    $pdo->exec("CREATE TABLE IF NOT EXISTS notifications (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        user_id INT UNSIGNED NOT NULL,
+        type VARCHAR(50) NOT NULL,
+        title VARCHAR(255) NOT NULL,
+        message TEXT NULL,
+        link VARCHAR(255) DEFAULT '',
+        is_read TINYINT(1) DEFAULT 0,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        INDEX (user_id, is_read)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
+
+    // student_likes
+    $pdo->exec("CREATE TABLE IF NOT EXISTS student_likes (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        from_user_id INT UNSIGNED NOT NULL,
+        to_user_id INT UNSIGNED NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE KEY uniq_like (from_user_id, to_user_id),
+        INDEX (to_user_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
+
+    // Начальные предметы (только если таблица пуста)
+    $hasSubjects = (int) $pdo->query('SELECT COUNT(*) FROM subjects')->fetchColumn();
+    if ($hasSubjects === 0) {
+        $pdo->exec("INSERT INTO subjects (name, icon) VALUES
+            ('Разработка игр на Javascript', '🎮'),
+            ('Правоведение, правовые основы профессиональной деятельности', '⚖️'),
+            ('Инженерная и компьютерная графика', '📐'),
+            ('Техническая физика', '⚛️'),
+            ('Производственная практика', '🛠️'),
+            ('Основы научных исследований', '🔬'),
+            ('Физическое воспитание', '⚽')");
+    }
+
     // portal_settings
     $pdo->exec("CREATE TABLE IF NOT EXISTS portal_settings (setting_key VARCHAR(100) PRIMARY KEY, setting_value TEXT, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
     // assignments

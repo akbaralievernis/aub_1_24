@@ -4,18 +4,25 @@ include 'includes/header.php';
 
 $pdo = db();
 
-// Last active students
-$onlineStmt = $pdo->query("SELECT u.id, u.full_name, sp.avatar_path FROM users u LEFT JOIN student_profiles sp ON sp.user_id=u.id WHERE u.role='student' AND u.last_seen > DATE_SUB(NOW(), INTERVAL 5 MINUTE) ORDER BY u.last_seen DESC LIMIT 5");
-$online = $onlineStmt->fetchAll();
+// Last active students (защищаем от пустой БД при первом запуске)
+$online = [];
+try {
+    $online = $pdo->query(
+        "SELECT u.id, u.full_name, sp.avatar_path
+         FROM users u
+         LEFT JOIN student_profiles sp ON sp.user_id = u.id
+         WHERE u.role = 'student' AND u.last_seen > DATE_SUB(NOW(), INTERVAL 5 MINUTE)
+         ORDER BY u.last_seen DESC LIMIT 5"
+    )->fetchAll();
+} catch (\Throwable) { /* таблицы могут быть ещё не созданы */ }
 
 // Stats
+$stats = ['students' => 0, 'projects' => 0, 'assignments' => 0];
 try {
-    $stats['students'] = (int) $pdo->query("SELECT COUNT(*) FROM users WHERE role='student'")->fetchColumn();
-    $stats['projects'] = (int) $pdo->query("SELECT COUNT(*) FROM projects WHERE is_public=1 AND status!='draft'")->fetchColumn();
+    $stats['students']    = (int) $pdo->query("SELECT COUNT(*) FROM users WHERE role='student'")->fetchColumn();
+    $stats['projects']    = (int) $pdo->query("SELECT COUNT(*) FROM projects WHERE is_public=1 AND status!='draft'")->fetchColumn();
     $stats['assignments'] = (int) $pdo->query("SELECT COUNT(*) FROM assignments WHERE is_active=1")->fetchColumn();
-} catch (Exception $e) {
-    $stats = array('students'=>0,'projects'=>0,'assignments'=>0);
-}
+} catch (\Throwable) { /* fallback в нули */ }
 ?>
 
 <style>
