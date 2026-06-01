@@ -57,7 +57,7 @@ if (isset($_SESSION['user_id'])) {
 }
 
 // ── Auto-Migration (выполняется ОДИН РАЗ; флаг хранится локально) ─────────
-$migrationFlag = __DIR__ . '/data/.schema_v6.flag';
+$migrationFlag = __DIR__ . '/data/.schema_v7.flag';
 $runMigration  = !is_file($migrationFlag) || isset($_GET['__force_migrate']);
 if ($runMigration) {
 try {
@@ -196,9 +196,13 @@ try {
     $cols = $pdo->query("SHOW COLUMNS FROM test_attempts")->fetchAll(PDO::FETCH_COLUMN);
     if (!in_array('proctoring_log', $cols)) $pdo->exec("ALTER TABLE test_attempts ADD COLUMN proctoring_log TEXT AFTER warnings_count;");
 
-    // Add group_name to student_profiles
+    // Add columns to student_profiles
     $cols = $pdo->query("SHOW COLUMNS FROM student_profiles")->fetchAll(PDO::FETCH_COLUMN);
-    if (!in_array('group_name', $cols)) $pdo->exec("ALTER TABLE student_profiles ADD COLUMN group_name VARCHAR(100) DEFAULT 'АУБ-1-24' AFTER user_id;");
+    if (!in_array('group_name',  $cols)) $pdo->exec("ALTER TABLE student_profiles ADD COLUMN group_name VARCHAR(100) DEFAULT 'АУБ-1-24' AFTER user_id;");
+    if (!in_array('specialty',   $cols)) $pdo->exec("ALTER TABLE student_profiles ADD COLUMN specialty VARCHAR(255) DEFAULT NULL;");
+    if (!in_array('phone',       $cols)) $pdo->exec("ALTER TABLE student_profiles ADD COLUMN phone VARCHAR(50) DEFAULT NULL;");
+    if (!in_array('birth_date',  $cols)) $pdo->exec("ALTER TABLE student_profiles ADD COLUMN birth_date DATE DEFAULT NULL;");
+    if (!in_array('social_links',$cols)) $pdo->exec("ALTER TABLE student_profiles ADD COLUMN social_links TEXT DEFAULT NULL;");
 
     // Add last_seen to users
     $cols = $pdo->query("SHOW COLUMNS FROM users")->fetchAll(PDO::FETCH_COLUMN);
