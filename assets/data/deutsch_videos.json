@@ -1,0 +1,125 @@
+{
+  "phrases": [
+    {
+      "id": "p1",
+      "de": "Kannst du mir helfen?",
+      "ru": "Можешь мне помочь?",
+      "translit": "Канст ду мир хельфен?",
+      "level": "A1",
+      "topic": "Просьба",
+      "tags": ["вопрос", "просьба", "повседневное"],
+      "path": "assets/video/aber-der-durchfall-kannst-du-mir-helfen.mp4",
+      "note": "Базовая фраза для обращения за помощью. Произносится мягко."
+    },
+    {
+      "id": "p2",
+      "de": "Es tut mir leid.",
+      "ru": "Мне очень жаль / Извините.",
+      "translit": "Эс тут мир ляйд.",
+      "level": "A1",
+      "topic": "Извинение",
+      "tags": ["вежливость", "извинение"],
+      "path": "assets/video/es-tut-mir-leid.mp4",
+      "note": "Универсальная фраза-извинение, аналог английского 'I'm sorry'."
+    },
+    {
+      "id": "p3",
+      "de": "Danke, ich muss gehen.",
+      "ru": "Спасибо, мне нужно идти.",
+      "translit": "Данке, ихь мус геен.",
+      "level": "A1",
+      "topic": "Прощание",
+      "tags": ["прощание", "вежливость"],
+      "path": "assets/video/danke-ich-muss-gehen.mp4",
+      "note": "Вежливая формула для завершения разговора."
+    },
+    {
+      "id": "p4",
+      "de": "Ja, natürlich!",
+      "ru": "Да, конечно!",
+      "translit": "Я, натюрлихь!",
+      "level": "A1",
+      "topic": "Согласие",
+      "tags": ["согласие", "разговорное"],
+      "path": "assets/video/ja-natürlich.mp4",
+      "note": "Утвердительный ответ с лёгким акцентом на 'natürlich' — естественно."
+    },
+    {
+      "id": "p5",
+      "de": "Wo bist du denn?",
+      "ru": "Ну где ты?",
+      "translit": "Во бист ду денн?",
+      "level": "A2",
+      "topic": "Вопрос",
+      "tags": ["вопрос", "разговорное"],
+      "path": "assets/video/wo-bist-du-denn.mp4",
+      "note": "Частица 'denn' добавляет нетерпения. Часто используют при опозданиях."
+    },
+    {
+      "id": "p6",
+      "de": "Bettina, bitte!",
+      "ru": "Беттина, пожалуйста!",
+      "translit": "Беттина, битте!",
+      "level": "A1",
+      "topic": "Просьба",
+      "tags": ["просьба", "вежливость"],
+      "path": "assets/video/bettina-bitte.mp4",
+      "note": "Краткое обращение с просьбой. Интонация решает: умоляющая или раздражённая."
+    },
+    {
+      "id": "p7",
+      "de": "Hör zu, mich hat's in diesem Spiel nie gegeben.",
+      "ru": "Послушай, меня в этой игре никогда не было.",
+      "translit": "Хёр цу, михь хатс ин дизем шпиль ни гегебен.",
+      "level": "B1",
+      "topic": "Диалог",
+      "tags": ["разговорное", "диалог", "идиома"],
+      "path": "assets/video/hör-zu-mich-hat's-in-diesem-spiel-nie-gegeben.mp4",
+      "note": "Идиоматическая конструкция 'hat's gegeben' — была/был. Высокий уровень."
+    },
+    {
+      "id": "p8",
+      "de": "Aber ich versteh echt nicht, wieso das nicht noch mehr Leute machen.",
+      "ru": "Но я правда не понимаю, почему этого не делают больше людей.",
+      "translit": "Абер ихь фэрштэ эхьт нихьт, визо дас нихьт нох мер лойте махен.",
+      "level": "B1",
+      "topic": "Размышление",
+      "tags": ["мнение", "сложное", "диалог"],
+      "path": "assets/video/aber-ich-versteh-echt-nicht-wieso-das-nicht-noch-mehr-leute-machen.mp4",
+      "note": "Длинное предложение с придаточным. Хорошо для тренировки сложных конструкций."
+    },
+    {
+      "id": "p9",
+      "de": "Ich hab nur ganz kurz gedacht, ob wir das nicht vielleicht morgen noch mal machen könnten.",
+      "ru": "Я просто подумал, не могли бы мы сделать это снова завтра.",
+      "translit": "Ихь хаб нур ганц курц гедахьт, об вир дас нихьт филяйхьт морген нох маль махен кёнтен.",
+      "level": "B2",
+      "topic": "Просьба",
+      "tags": ["условное", "вежливо", "сложное"],
+      "path": "assets/video/ich-hab-nur-ganz-kurz-gedacht-ob-wir-das-nicht-vielleicht-morgen-noch-mal-machen-könnten.mp4",
+      "note": "Konjunktiv II ('könnten') — самая вежливая форма просьбы в немецком."
+    }
+  ],
+  "dictionary": [
+    { "de": "Hallo",       "ru": "Привет",      "translit": "Халло" },
+    { "de": "Guten Tag",   "ru": "Добрый день", "translit": "Гутэн таг" },
+    { "de": "Tschüss",     "ru": "Пока",        "translit": "Чюс" },
+    { "de": "Auf Wiedersehen", "ru": "До свидания", "translit": "Ауф видерзеен" },
+    { "de": "Danke",       "ru": "Спасибо",     "translit": "Данке" },
+    { "de": "Bitte",       "ru": "Пожалуйста",  "translit": "Битте" },
+    { "de": "Ja",          "ru": "Да",          "translit": "Я" },
+    { "de": "Nein",        "ru": "Нет",         "translit": "Найн" },
+    { "de": "Entschuldigung", "ru": "Извините", "translit": "Энтшульдигунг" },
+    { "de": "Ich verstehe nicht", "ru": "Я не понимаю", "translit": "Ихь фэрштэе нихьт" },
+    { "de": "Sprechen Sie Englisch?", "ru": "Вы говорите по-английски?", "translit": "Шпрэхен зи энглиш?" },
+    { "de": "Wie heißt du?", "ru": "Как тебя зовут?", "translit": "Ви хайст ду?" },
+    { "de": "Ich heiße…", "ru": "Меня зовут…", "translit": "Ихь хайсе…" },
+    { "de": "Woher kommst du?", "ru": "Откуда ты?", "translit": "Вохер комст ду?" },
+    { "de": "Ich komme aus…", "ru": "Я из…", "translit": "Ихь комме аус…" },
+    { "de": "Wie geht es dir?", "ru": "Как у тебя дела?", "translit": "Ви гейт эс дир?" },
+    { "de": "Mir geht es gut", "ru": "У меня всё хорошо", "translit": "Мир гейт эс гут" },
+    { "de": "Was ist das?", "ru": "Что это?", "translit": "Вас ист дас?" },
+    { "de": "Wo ist…?", "ru": "Где находится…?", "translit": "Во ист…?" },
+    { "de": "Wie viel kostet das?", "ru": "Сколько это стоит?", "translit": "Ви филь костет дас?" }
+  ]
+}

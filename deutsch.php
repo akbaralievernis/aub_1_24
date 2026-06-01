@@ -1,160 +1,255 @@
 <?php
+declare(strict_types=1);
+
 /**
- * ============================================================================
- * DEUTSCHBLITZ — Улучшенная интеграция (OkuSpace Premium)
- * ============================================================================
+ * DeutschBlitz — самодостаточная страница курса немецкого языка.
+ * Использует стандартный header/footer портала, локальный JSON с уроками,
+ * прогресс хранится в localStorage (без БД-нагрузки).
  */
+
 require_once 'bootstrap.php';
 requireAuth();
 
-$userId = currentUserId();
+$userId   = currentUserId();
 $userName = currentUserName();
-$userRole = currentUserRole();
 
-// Получаем дополнительные данные пользователя (аватар, премиум-статус)
-$userData = db_first("SELECT u.is_premium, p.avatar_path FROM users u LEFT JOIN student_profiles p ON u.id = p.user_id WHERE u.id = ?", [$userId]);
-$isPremium = $userData['is_premium'] ?? false;
-$userAvatar = $userData['avatar_path'] ?? '';
-$isTeacher = in_array($userRole, ['teacher', 'admin']);
+// Загружаем уроки из JSON (без БД — мгновенно)
+$dataFile = __DIR__ . '/assets/data/deutsch_videos.json';
+$videoData = is_file($dataFile)
+    ? (json_decode((string) file_get_contents($dataFile), true) ?: ['phrases' => [], 'dictionary' => []])
+    : ['phrases' => [], 'dictionary' => []];
+
+$phrases    = $videoData['phrases'] ?? [];
+$dictionary = $videoData['dictionary'] ?? [];
+
+// Уникальные уровни и темы — для фильтров
+$levels = array_values(array_unique(array_filter(array_map(fn($p) => $p['level'] ?? null, $phrases))));
+sort($levels);
+$topics = array_values(array_unique(array_filter(array_map(fn($p) => $p['topic'] ?? null, $phrases))));
+sort($topics);
+
+const PAGE_TITLE = 'DeutschBlitz — Курс немецкого';
+const PAGE_DESC  = 'Учите немецкий язык с реальными фразами из фильмов: видео, транскрипция, перевод, прогресс.';
+include 'includes/header.php';
 ?>
-<!DOCTYPE html>
-<html lang="ru" class="h-full">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Deutschblitz — Интерактивная платформа</title>
-    
-    <!-- Шрифты и Иконки -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    
-    <style>
-        /* 1. ПРИНУДИТЕЛЬНЫЙ СБРОС СТИЛЕЙ ПОРТАЛА OKUSPACE */
-        html, body {
-            margin: 0 !important;
-            padding: 0 !important;
-            height: 100vh !important;
-            width: 100vw !important;
-            overflow: hidden !important;
-            background-color: #0B0E14 !important;
-        }
 
-        /* Скрываем все элементы портала, которые могут мешать */
-        header.navbar, footer, .footer, .mobile-nav, .nav-links { 
-            display: none !important; 
-        }
+<!-- ─── Hero ────────────────────────────────────────────────────────── -->
+<section class="dh-hero">
+    <div class="dh-hero-bg" aria-hidden="true"></div>
+    <div class="dh-hero-content">
+        <span class="badge badge-error">🇩🇪 DeutschBlitz</span>
+        <h1 class="dh-hero-title">
+            Lerne Deutsch.<br>
+            <span class="dh-hero-gradient">С видео из фильмов.</span>
+        </h1>
+        <p class="dh-hero-subtitle">
+            Привет, <b><?= e($userName) ?></b>! Учи язык через реальные фразы носителей.
+            Слушай, повторяй, отмечай выученное. Все уроки доступны офлайн после первого просмотра.
+        </p>
 
-        /* Растягиваем главный контейнер OkuSpace */
-        main.container {
-            max-width: 100% !important;
-            width: 100% !important;
-            padding: 0 !important;
-            margin: 0 !important;
-            height: 100vh !important;
-            display: block !important;
-        }
+        <div class="dh-hero-actions">
+            <button class="btn btn-lg" id="randomLessonBtn">
+                <i class="fi fi-rr-shuffle"></i> Случайный урок
+            </button>
+            <a href="#lessons" class="btn btn-lg btn-secondary">
+                <i class="fi fi-rr-arrow-down"></i> К урокам
+            </a>
+        </div>
 
-        /* 2. УЛУЧШЕННЫЙ ДИЗАЙН (PREMIUM LOOK) */
-        ::-webkit-scrollbar {
-            width: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #0B0E14;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #1F2937;
-            border-radius: 10px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #374151;
-        }
+        <!-- Live-прогресс пользователя -->
+        <div class="dh-progress-bar" id="dhProgressWrap" hidden>
+            <div class="dh-progress-label">
+                <span>Ваш прогресс</span>
+                <span id="dhProgressText">0 / <?= count($phrases) ?></span>
+            </div>
+            <div class="dh-progress-track">
+                <div class="dh-progress-fill" id="dhProgressFill"></div>
+            </div>
+        </div>
+    </div>
+</section>
 
-        .back-to-portal {
-            position: fixed;
-            bottom: 24px;
-            right: 24px;
-            z-index: 100;
-            background: rgba(17, 24, 39, 0.6);
-            backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            color: #9CA3AF;
-            padding: 10px 18px;
-            border-radius: 99px;
-            font-size: 12px;
-            font-weight: 600;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            text-decoration: none;
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
-        }
-        .back-to-portal:hover {
-            background: rgba(31, 41, 55, 0.8);
-            color: #FFF;
-            transform: translateY(-3px);
-            border-color: rgba(168, 85, 247, 0.4);
-            box-shadow: 0 0 20px rgba(168, 85, 247, 0.2);
-        }
+<!-- ─── Stats ──────────────────────────────────────────────────────── -->
+<section class="dh-stats">
+    <div class="dh-stat">
+        <div class="dh-stat-num"><?= count($phrases) ?></div>
+        <div class="dh-stat-label">фраз</div>
+    </div>
+    <div class="dh-stat">
+        <div class="dh-stat-num"><?= count($levels) ?></div>
+        <div class="dh-stat-label">уровней</div>
+    </div>
+    <div class="dh-stat">
+        <div class="dh-stat-num"><?= count($topics) ?></div>
+        <div class="dh-stat-label">тем</div>
+    </div>
+    <div class="dh-stat">
+        <div class="dh-stat-num"><?= count($dictionary) ?></div>
+        <div class="dh-stat-label">слов в словаре</div>
+    </div>
+</section>
 
-        /* Глобальные утилиты для анимации */
-        .page-fade-in {
-            animation: fadeIn 0.6s ease-out forwards;
-        }
-        @keyframes fadeIn {
-            from { opacity: 0; transform: scale(0.98); }
-            to { opacity: 1; transform: scale(1); }
-        }
-    </style>
-</head>
-<body class="h-screen flex flex-col overflow-hidden bg-[#0B0E14] text-gray-100 page-fade-in">
+<!-- ─── Filters ─────────────────────────────────────────────────────── -->
+<section class="dh-filters" id="lessons">
+    <div class="dh-filters-row">
+        <div class="search-input-wrap" style="flex:1; min-width:260px;">
+            <i class="fi fi-rr-search"></i>
+            <input type="search" id="dhSearch" class="search-input" placeholder="Найти фразу или перевод…" autocomplete="off">
+        </div>
 
-    <!-- Кнопка возврата в портал -->
-    <a href="index.php" class="back-to-portal">
-        <i class="fa-solid fa-arrow-left"></i>
-        Вернуться в портал
-    </a>
+        <div class="dh-chip-group" role="tablist" aria-label="Уровень">
+            <button class="dh-chip active" data-level="all" role="tab" aria-selected="true">Все</button>
+            <?php foreach ($levels as $lv): ?>
+                <button class="dh-chip" data-level="<?= e($lv) ?>" role="tab" aria-selected="false"><?= e($lv) ?></button>
+            <?php endforeach; ?>
+        </div>
+    </div>
 
-    <!-- ГЛОБАЛЬНАЯ КОНФИГУРАЦИЯ ДЛЯ JS -->
-    <script>
-        window.API_CONFIG = {
-            BASE_URL: './deutsch_course/api',
-            USE_BACKEND: true,
-            USER_ID: <?= $userId ?>,
-            USER_NAME: "<?= addslashes($userName) ?>",
-            USER_AVATAR: "<?= $userAvatar ? $userAvatar : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80' ?>",
-            IS_PREMIUM: <?= $isPremium ? 'true' : 'false' ?>,
-            IS_TEACHER: <?= $isTeacher ? 'true' : 'false' ?>
-        };
+    <div class="dh-topic-row">
+        <button class="dh-tag active" data-topic="all">Все темы</button>
+        <?php foreach ($topics as $tp): ?>
+            <button class="dh-tag" data-topic="<?= e($tp) ?>"><?= e($tp) ?></button>
+        <?php endforeach; ?>
+        <button class="dh-tag dh-tag-favs" data-topic="__fav">★ Избранное</button>
+    </div>
+</section>
 
-        // Исправление черного экрана: активируем Dashboard при загрузке
-        document.addEventListener('DOMContentLoaded', () => {
-            if (typeof switchTab === 'function') {
-                switchTab('dashboard');
-                console.log('DeutschBlitz initialized with tab: dashboard');
-            } else {
-                console.error('switchTab function not found. Check if index.html script is loaded.');
-            }
-        });
-    </script>
+<!-- ─── Lessons Grid ────────────────────────────────────────────────── -->
+<section class="dh-grid" id="dhGrid">
+    <?php foreach ($phrases as $i => $p): ?>
+    <article class="dh-card"
+             data-id="<?= e($p['id']) ?>"
+             data-level="<?= e($p['level'] ?? '') ?>"
+             data-topic="<?= e($p['topic'] ?? '') ?>"
+             data-search="<?= e(mb_strtolower($p['de'] . ' ' . $p['ru'] . ' ' . ($p['translit'] ?? ''))) ?>">
 
-    <?php 
-    // Загружаем контент из MVP
-    $mvpContent = file_get_contents('deutsch_course/index.html');
-    
-    // Извлекаем только внутренности body
-    if (preg_match('/<body[^>]*>(.*?)<\/body>/is', $mvpContent, $matches)) {
-        echo $matches[1];
-    } else {
-        // Fallback если регулярка не сработала
-        include 'deutsch_course/index.html';
-    }
-    ?>
+        <div class="dh-card-thumb">
+            <video preload="metadata" muted playsinline>
+                <source src="<?= e($p['path']) ?>#t=0.5" type="video/mp4">
+            </video>
+            <button class="dh-play-btn" aria-label="Смотреть урок">
+                <i class="fi fi-sr-play"></i>
+            </button>
+            <span class="dh-level-badge dh-lv-<?= e(strtolower($p['level'] ?? '')) ?>"><?= e($p['level']) ?></span>
+            <button class="dh-fav-toggle" data-fav="<?= e($p['id']) ?>" aria-label="В избранное" title="В избранное">
+                <i class="fi fi-rr-bookmark"></i>
+            </button>
+        </div>
 
-</body>
-</html>
+        <div class="dh-card-body">
+            <div class="dh-card-topic"><?= e($p['topic'] ?? '—') ?></div>
+            <h3 class="dh-card-de" lang="de"><?= e($p['de']) ?></h3>
+            <p class="dh-card-ru"><?= e($p['ru']) ?></p>
+            <?php if (!empty($p['translit'])): ?>
+                <p class="dh-card-translit">[<?= e($p['translit']) ?>]</p>
+            <?php endif; ?>
+
+            <div class="dh-card-actions">
+                <button class="btn btn-sm dh-watch-btn">
+                    <i class="fi fi-rr-play"></i> Смотреть
+                </button>
+                <button class="btn btn-sm btn-ghost dh-done-toggle" data-done="<?= e($p['id']) ?>">
+                    <i class="fi fi-rr-check"></i> Выучено
+                </button>
+            </div>
+        </div>
+    </article>
+    <?php endforeach; ?>
+</section>
+
+<div class="dh-empty" id="dhEmpty" hidden>
+    <div class="big-icon">🔍</div>
+    <h3>Ничего не найдено</h3>
+    <p class="text-muted">Попробуйте изменить фильтр или поисковый запрос.</p>
+</div>
+
+<!-- ─── Dictionary ──────────────────────────────────────────────────── -->
+<section class="dh-dictionary">
+    <div class="section-header">
+        <h2 class="section-title"><i class="fi fi-rr-book"></i> Базовый словарь</h2>
+        <button class="btn btn-sm btn-ghost" id="dictToggle">
+            <i class="fi fi-rr-eye"></i> Показать переводы
+        </button>
+    </div>
+
+    <div class="dh-dict-grid" id="dictGrid">
+        <?php foreach ($dictionary as $d): ?>
+            <div class="dh-dict-item">
+                <div class="dh-dict-de" lang="de"><?= e($d['de']) ?></div>
+                <div class="dh-dict-ru" data-ru><?= e($d['ru']) ?></div>
+                <?php if (!empty($d['translit'])): ?>
+                    <div class="dh-dict-tr">[<?= e($d['translit']) ?>]</div>
+                <?php endif; ?>
+            </div>
+        <?php endforeach; ?>
+    </div>
+</section>
+
+<!-- ─── Tips Block ──────────────────────────────────────────────────── -->
+<section class="dh-tips">
+    <h2 class="section-title"><i class="fi fi-rr-lightbulb-on"></i> Как заниматься</h2>
+    <div class="dh-tips-grid">
+        <div class="dh-tip">
+            <div class="dh-tip-icon">🎧</div>
+            <h4>1. Слушай 3 раза</h4>
+            <p>Первый раз — без перевода. Второй — с переводом. Третий — повторяй вслух.</p>
+        </div>
+        <div class="dh-tip">
+            <div class="dh-tip-icon">📝</div>
+            <h4>2. Записывай</h4>
+            <p>Записывай новые слова в тетрадь. Это укрепляет память.</p>
+        </div>
+        <div class="dh-tip">
+            <div class="dh-tip-icon">🔁</div>
+            <h4>3. Повторяй</h4>
+            <p>Возвращайся к выученному через 1 день, 3 дня, 7 дней — интервальное повторение.</p>
+        </div>
+        <div class="dh-tip">
+            <div class="dh-tip-icon">💬</div>
+            <h4>4. Применяй</h4>
+            <p>Используй фразы в реальных разговорах или с ИИ-партнёром в Premium.</p>
+        </div>
+    </div>
+</section>
+
+<!-- ─── Modal Player ────────────────────────────────────────────────── -->
+<div class="dh-modal" id="dhModal" hidden>
+    <div class="dh-modal-backdrop"></div>
+    <div class="dh-modal-content" role="dialog" aria-modal="true" aria-labelledby="dhModalTitle">
+        <button class="dh-modal-close" id="dhModalClose" aria-label="Закрыть">✕</button>
+
+        <div class="dh-modal-video">
+            <video id="dhPlayer" controls playsinline preload="metadata"></video>
+        </div>
+
+        <div class="dh-modal-info">
+            <span class="dh-level-badge" id="dhModalLevel"></span>
+            <span class="dh-modal-topic" id="dhModalTopic"></span>
+        </div>
+
+        <h2 class="dh-modal-de" id="dhModalTitle" lang="de"></h2>
+        <p class="dh-modal-ru" id="dhModalRu"></p>
+        <p class="dh-modal-tr" id="dhModalTr"></p>
+        <p class="dh-modal-note" id="dhModalNote"></p>
+
+        <div class="dh-modal-actions">
+            <button class="btn" id="dhModalDone">
+                <i class="fi fi-rr-check"></i> Выучил эту фразу
+            </button>
+            <button class="btn btn-secondary" id="dhModalRepeat">
+                <i class="fi fi-rr-refresh"></i> Повторить ещё раз
+            </button>
+            <button class="btn btn-ghost" id="dhModalNext">
+                Следующий →
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ─── Data + JS ──────────────────────────────────────────────────── -->
+<script>
+window.DH_LESSONS = <?= json_encode($phrases, JSON_UNESCAPED_UNICODE) ?>;
+</script>
+<script src="/assets/js/deutsch.js?v=<?= e(asset_v('assets/js/deutsch.js')) ?>" defer></script>
+
+<?php include 'includes/footer.php'; ?>

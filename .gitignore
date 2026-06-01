@@ -4,7 +4,8 @@ config.local.php
 .env.*
 
 # ─── Сгенерированные на сервере данные ────────────────────────────────────
-data/
+# Указываем явно корневой data/ — чтобы не задеть assets/data, dohod/data и т.п.
+/data/
 *.flag
 .ftp-deploy-sync-state.json
 
