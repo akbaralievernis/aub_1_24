@@ -215,39 +215,7 @@ include 'includes/header.php';
     </div>
 </section>
 
-<!-- ─── Modal Player ────────────────────────────────────────────────── -->
-<div class="dh-modal" id="dhModal" hidden>
-    <div class="dh-modal-backdrop"></div>
-    <div class="dh-modal-content" role="dialog" aria-modal="true" aria-labelledby="dhModalTitle">
-        <button class="dh-modal-close" id="dhModalClose" aria-label="Закрыть">✕</button>
 
-        <div class="dh-modal-video">
-            <video id="dhPlayer" controls playsinline preload="metadata"></video>
-        </div>
-
-        <div class="dh-modal-info">
-            <span class="dh-level-badge" id="dhModalLevel"></span>
-            <span class="dh-modal-topic" id="dhModalTopic"></span>
-        </div>
-
-        <h2 class="dh-modal-de" id="dhModalTitle" lang="de"></h2>
-        <p class="dh-modal-ru" id="dhModalRu"></p>
-        <p class="dh-modal-tr" id="dhModalTr"></p>
-        <p class="dh-modal-note" id="dhModalNote"></p>
-
-        <div class="dh-modal-actions">
-            <button class="btn" id="dhModalDone">
-                <i class="fi fi-rr-check"></i> Выучил эту фразу
-            </button>
-            <button class="btn btn-secondary" id="dhModalRepeat">
-                <i class="fi fi-rr-refresh"></i> Повторить ещё раз
-            </button>
-            <button class="btn btn-ghost" id="dhModalNext">
-                Следующий →
-            </button>
-        </div>
-    </div>
-</div>
 
 <!-- ─── Data + JS ──────────────────────────────────────────────────── -->
 <script>

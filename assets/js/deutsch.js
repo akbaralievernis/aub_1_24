@@ -173,103 +173,10 @@
 
     // ─── Modal ───────────────────────────────────────────────────────
     function openModal(id) {
-        const lesson = lessons.find(l => l.id === id);
-        if (!lesson) {
-            console.error('[deutsch] урок не найден:', id, 'lessons:', lessons);
-            window.toast && window.toast('Ошибка: урок не найден', { type: 'error' });
-            return;
-        }
-        console.debug('[deutsch] открываю урок', lesson);
-        currentLessonId = id;
-
-        // Заполняем элементы (с гарантией, что они есть)
-        if (modalTitle) modalTitle.textContent = lesson.de || '—';
-        if (modalRu)    modalRu.textContent    = lesson.ru || '';
-        if (modalTr)    {
-            modalTr.textContent = lesson.translit ? '[' + lesson.translit + ']' : '';
-            modalTr.style.display = lesson.translit ? '' : 'none';
-        }
-        if (modalNote) {
-            modalNote.textContent = lesson.note || '';
-            modalNote.style.display = lesson.note ? '' : 'none';
-        }
-        if (modalLevel) {
-            modalLevel.textContent = lesson.level || '';
-            modalLevel.className   = 'dh-level-badge dh-lv-' + (lesson.level || '').toLowerCase();
-            modalLevel.style.display = lesson.level ? '' : 'none';
-        }
-        if (modalTopic) {
-            modalTopic.textContent = lesson.topic || '';
-            modalTopic.style.display = lesson.topic ? '' : 'none';
-        }
-
-        // Видео
-        if (player && lesson.path) {
-            let videoSrc = lesson.path;
-            if (videoSrc && !videoSrc.startsWith('/') && !videoSrc.startsWith('http')) {
-                videoSrc = '/' + videoSrc;
-            }
-            player.src = videoSrc;
-            player.load();
-
-            // Если видео не загрузилось — подключаем фолбэк через Web Speech API
-            player.onerror = () => {
-                console.error('[deutsch] видео не загрузилось:', videoSrc);
-                window.toast && window.toast('⚠️ Видео недоступно — используйте кнопку 🔊 ниже', { type: 'warn', duration: 3500 });
-                showSpeechFallback(lesson);
-            };
-        } else {
-            showSpeechFallback(lesson);
-        }
-
-        modal.hidden = false;
-        document.body.style.overflow = 'hidden';
-
-        setTimeout(() => {
-            player && player.play && player.play().catch(() => {});
-            modalClose && modalClose.focus();
-        }, 100);
+        window.location.href = 'deutsch_play.php?id=' + id;
     }
 
-    function closeModal() {
-        modal.hidden = true;
-        player.pause();
-        player.removeAttribute('src');
-        player.load();
-        document.body.style.overflow = '';
-        currentLessonId = null;
-    }
-
-    modalClose.addEventListener('click', closeModal);
-    modalBackdrop.addEventListener('click', closeModal);
-    document.addEventListener('keydown', e => {
-        if (!modal.hidden && e.key === 'Escape') closeModal();
-        if (!modal.hidden && (e.key === 'ArrowRight' || e.key === 'n')) gotoNext();
-    });
-
-    modalRepeatBtn.addEventListener('click', () => {
-        player.currentTime = 0;
-        player.play().catch(() => {});
-    });
-
-    modalDoneBtn.addEventListener('click', () => {
-        if (!currentLessonId) return;
-        done.add(currentLessonId);
-        saveSet(STORAGE_KEY_DONE, done);
-        refreshCards();
-        refreshProgress();
-        window.toast && window.toast('✓ Выучено — переходим к следующему', { type: 'success' });
-        gotoNext();
-    });
-
-    function gotoNext() {
-        const idx = lessons.findIndex(l => l.id === currentLessonId);
-        const next = lessons[(idx + 1) % lessons.length];
-        if (next) openModal(next.id);
-    }
-    modalNextBtn.addEventListener('click', gotoNext);
-
-    // ─── Web Speech API fallback (если видео не работает) ───────────
+    // ─── Web Speech API (озвучка) ────────────────────────────────────
     function speak(text, lang = 'de-DE') {
         if (!('speechSynthesis' in window)) {
             window.toast && window.toast('Ваш браузер не поддерживает озвучку', { type: 'error' });
@@ -281,15 +188,7 @@
         utter.rate = 0.85;
         window.speechSynthesis.speak(utter);
     }
-    function showSpeechFallback(lesson) {
-        // Не вставляем дубликаты
-        if ($('.dh-speak-btn', modal)) return;
-        const btn = document.createElement('button');
-        btn.className = 'btn btn-secondary dh-speak-btn';
-        btn.innerHTML = '<i class="fi fi-rr-volume"></i> Озвучить (TTS)';
-        btn.addEventListener('click', () => speak(lesson.de));
-        modalRepeatBtn.parentNode.insertBefore(btn, modalRepeatBtn);
-    }
+
 
     // ─── Random lesson ───────────────────────────────────────────────
     $('#randomLessonBtn').addEventListener('click', () => {
