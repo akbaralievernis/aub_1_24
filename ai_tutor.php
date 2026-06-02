@@ -19,24 +19,6 @@ if (!$isPremium && !isAdmin()) {
 $response = '';
 $prompt = '';
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['prompt'])) {
-    if (csrf_validate($_POST['csrf_token'] ?? '')) {
-        $prompt = trim($_POST['prompt']);
-        if ($prompt !== '') {
-            $systemPrompt = "Ты - опытный наставник и помощник студента в IT университете (ОшГУ). Твоя цель - не просто дать готовый ответ или код, а направить студента, указать на ошибки, объяснить концепцию или создать структуру программы/презентации, чтобы он сам понял суть.";
-            $response = callOpenAI($prompt, $systemPrompt);
-            
-            // Format response as HTML safe markdown
-            $response = htmlspecialchars($response);
-            // Replace markdown code blocks
-            $response = preg_replace('/```(.*?)```/s', '<pre><code>$1</code></pre>', $response);
-            $response = preg_replace('/`(.*?)`/', '<code>$1</code>', $response);
-            // Replace newlines
-            $response = nl2br($response);
-        }
-    }
-}
-
 include 'includes/header.php';
 ?>
 
@@ -239,6 +221,27 @@ body {
 .ai-submit:hover svg {
     transform: translate(2px, -2px);
 }
+
+/* Typing Indicator Animation */
+.typing-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 0;
+}
+.typing-indicator span {
+    width: 6px;
+    height: 6px;
+    background: var(--text-muted);
+    border-radius: 50%;
+    animation: typing 1.4s infinite both;
+}
+.typing-indicator span:nth-child(2) { animation-delay: .2s; }
+.typing-indicator span:nth-child(3) { animation-delay: .4s; }
+@keyframes typing {
+    0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+    40% { transform: scale(1); opacity: 1; }
+}
 </style>
 
 <div class="ai-container">
@@ -254,26 +257,14 @@ body {
         <div class="ai-message bot">
             Привет! Я твой продвинутый ИИ-Ассистент. Опиши мне задачу, скинь кусок кода или задай любой вопрос по учебе. Я проанализирую всё и помогу найти идеальное решение! 🚀
         </div>
-        
-        <?php if ($prompt): ?>
-            <div class="ai-message user" style="animation-delay: 0s;">
-                <?= nl2br(htmlspecialchars($prompt)) ?>
-            </div>
-        <?php endif; ?>
-        
-        <?php if ($response): ?>
-            <div class="ai-message bot" style="animation-delay: 0.1s;">
-                <?= $response ?>
-            </div>
-        <?php endif; ?>
     </div>
     
     <div class="ai-input-wrapper">
         <div class="ai-input-area">
-            <form method="POST" class="ai-form" onsubmit="document.getElementById('sendBtn').innerHTML = '<span style=\'font-size:18px;\'>⏳</span>';">
+            <form method="POST" class="ai-form">
                 <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                 <textarea name="prompt" class="ai-textarea" rows="2" placeholder="Опишите задачу или вставьте код..." required></textarea>
-                <button type="submit" id="sendBtn" class="ai-submit">
+                <button type="submit" id="sendBtn" class="ai-submit" title="Отправить">
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
                 </button>
             </form>
@@ -282,17 +273,105 @@ body {
 </div>
 
 <script>
-// Auto scroll chat to bottom
-const chatArea = document.getElementById('chatArea');
-chatArea.scrollTop = chatArea.scrollHeight;
+document.addEventListener('DOMContentLoaded', function () {
+    const chatArea = document.getElementById('chatArea');
+    const form = document.querySelector('.ai-form');
+    const textarea = document.querySelector('.ai-textarea');
+    const submitBtn = document.getElementById('sendBtn');
+    const defaultSubmitIcon = submitBtn.innerHTML;
 
-// Submit on Enter
-document.querySelector('.ai-textarea').addEventListener('keypress', function (e) {
-    if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault();
-        this.closest('form').submit();
-        document.getElementById('sendBtn').innerHTML = '⏳';
+    // Scroll to bottom
+    chatArea.scrollTop = chatArea.scrollHeight;
+
+    function escapeHtml(text) {
+        return text
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
     }
+
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const promptText = textarea.value.trim();
+        if (!promptText) return;
+
+        // Add user bubble
+        const userBubble = document.createElement('div');
+        userBubble.className = 'ai-message user';
+        userBubble.innerHTML = escapeHtml(promptText).replace(/\n/g, '<br>');
+        chatArea.appendChild(userBubble);
+
+        // Reset text field
+        textarea.value = '';
+        chatArea.scrollTop = chatArea.scrollHeight;
+
+        // Create typing indicator placeholder
+        const botPlaceholder = document.createElement('div');
+        botPlaceholder.className = 'ai-message bot';
+        botPlaceholder.id = 'bot-typing-placeholder';
+        botPlaceholder.innerHTML = '<div class="typing-indicator"><span></span><span></span><span></span></div>';
+        chatArea.appendChild(botPlaceholder);
+        chatArea.scrollTop = chatArea.scrollHeight;
+
+        // Disable input
+        textarea.disabled = true;
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '⏳';
+
+        // POST request
+        fetch('api/ai_tutor_chat.php', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-Token': form.querySelector('input[name="csrf_token"]').value
+            },
+            body: JSON.stringify({
+                prompt: promptText,
+                csrf_token: form.querySelector('input[name="csrf_token"]').value
+            })
+        })
+        .then(response => {
+            if (!response.ok) {
+                return response.json().then(err => Promise.reject(err.error || 'Ошибка запроса'));
+            }
+            return response.json();
+        })
+        .then(data => {
+            // Remove placeholder
+            const placeholder = document.getElementById('bot-typing-placeholder');
+            if (placeholder) placeholder.remove();
+
+            if (data.success) {
+                const botBubble = document.createElement('div');
+                botBubble.className = 'ai-message bot';
+                botBubble.innerHTML = data.response;
+                chatArea.appendChild(botBubble);
+            } else {
+                window.toast(data.error || 'Произошла ошибка', { type: 'error' });
+            }
+            chatArea.scrollTop = chatArea.scrollHeight;
+        })
+        .catch(err => {
+            const placeholder = document.getElementById('bot-typing-placeholder');
+            if (placeholder) placeholder.remove();
+            window.toast(typeof err === 'string' ? err : 'Ошибка связи с сервером', { type: 'error' });
+        })
+        .finally(() => {
+            textarea.disabled = false;
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = defaultSubmitIcon;
+            textarea.focus();
+        });
+    });
+
+    textarea.addEventListener('keypress', function (e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            form.requestSubmit();
+        }
+    });
 });
 </script>
 

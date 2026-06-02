@@ -125,7 +125,7 @@ include 'includes/header.php';
 
         <div class="dh-card-thumb">
             <video preload="metadata" muted playsinline>
-                <source src="<?= e($p['path']) ?>#t=0.5" type="video/mp4">
+                <source src="/<?= ltrim(e($p['path']), '/') ?>#t=0.5" type="video/mp4">
             </video>
             <button class="dh-play-btn" aria-label="Смотреть урок">
                 <i class="fi fi-sr-play"></i>
@@ -148,8 +148,11 @@ include 'includes/header.php';
                 <button class="btn btn-sm dh-watch-btn">
                     <i class="fi fi-rr-play"></i> Смотреть
                 </button>
+                <button class="btn btn-sm btn-secondary dh-speak-card" data-speak="<?= e($p['de']) ?>" aria-label="Озвучить">
+                    <i class="fi fi-rr-volume"></i>
+                </button>
                 <button class="btn btn-sm btn-ghost dh-done-toggle" data-done="<?= e($p['id']) ?>">
-                    <i class="fi fi-rr-check"></i> Выучено
+                    <i class="fi fi-rr-check"></i>
                 </button>
             </div>
         </div>

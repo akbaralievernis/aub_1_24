@@ -10,7 +10,7 @@
     --rf-primary-glow: rgba(255, 113, 139, 0.3);
     --rf-secondary: #00ffcc; /* Mint accent */
     --rf-text: #ffffff;
-    --rf-text-muted: #888888;
+    --rf-text-muted: #cbd5e1;
     --rf-mono: 'JetBrains Mono', monospace;
     --rf-sans: 'Inter', sans-serif;
 }
@@ -21,6 +21,7 @@
     --border: var(--rf-border);
     --text: var(--rf-text);
     --text-muted: var(--rf-text-muted);
+    --text-light: #94a3b8;
     --primary: var(--rf-primary);
     --primary-hover: #ff4d6d;
     --primary-light: rgba(255, 113, 139, 0.1);

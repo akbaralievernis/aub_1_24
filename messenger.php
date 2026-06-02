@@ -6,27 +6,7 @@ $pdo = db();
 $currentUserId = currentUserId();
 $receiverId = (int)($_GET['id'] ?? 0);
 
-// Handle sending message
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && $receiverId) {
-    if (csrf_validate($_POST['csrf_token'] ?? '')) {
-        $msg = trim($_POST['message'] ?? '');
-        $filePath = null;
-        if (!empty($_FILES['attachment']['name'])) {
-            $up = upload_file('attachment', 'uploads/chat');
-            if ($up) $filePath = $up['path'];
-        }
-        
-        if ($msg !== '' || $filePath !== null) {
-            $pdo->prepare("INSERT INTO messages (sender_id, receiver_id, message, file_path) VALUES (?, ?, ?, ?)")
-                ->execute([$currentUserId, $receiverId, $msg, $filePath]);
-            
-            // Notify receiver
-            notify($receiverId, 'message', 'Новое сообщение', 'У вас новое сообщение от ' . currentUserName(), 'messenger.php?id=' . $currentUserId);
-            
-            redirect('messenger.php?id=' . $receiverId);
-        }
-    }
-}
+
 
 // Mark as read
 if ($receiverId) {
@@ -217,7 +197,7 @@ include 'includes/header.php';
                             $lastDate = $currDate;
                             endif; 
                     ?>
-                        <div class="msg-bubble <?= $m['sender_id'] == $currentUserId ? 'msg-sent' : 'msg-received' ?>">
+                        <div class="msg-bubble <?= $m['sender_id'] == $currentUserId ? 'msg-sent' : 'msg-received' ?>" data-id="<?= (int) $m['id'] ?>">
                             
                             <?php if ($m['file_path']): ?>
                                 <?php $ext = strtolower(pathinfo($m['file_path'], PATHINFO_EXTENSION)); ?>
@@ -281,37 +261,227 @@ include 'includes/header.php';
 </div>
 
 <script>
+document.addEventListener('DOMContentLoaded', function () {
     const chatWindow = document.getElementById('chatWindow');
+    const form = document.querySelector('.chat-form');
+    const attachmentInput = document.querySelector('input[name="attachment"]');
+    const messageInput = document.querySelector('input[name="message"]');
+    const submitBtn = document.querySelector('.send-btn');
+    const attachLabel = document.querySelector('.attach-btn');
+    const activeChatId = <?= (int) $receiverId ?>;
+    const currentUserId = <?= (int) $currentUserId ?>;
+
     if (chatWindow) {
         chatWindow.scrollTop = chatWindow.scrollHeight;
     }
-    
-    // Auto-refresh chat every 15 seconds if a chat is open
-    <?php if ($receiverId): ?>
-    setInterval(() => {
-        // location.reload(); 
-    }, 15000);
-    <?php endif; ?>
-    
+
+    if (!activeChatId) return;
+
+    // Track last loaded message ID and last date
+    let lastMessageId = 0;
+    let lastDateStr = '';
+
+    const bubbles = document.querySelectorAll('.msg-bubble');
+    if (bubbles.length > 0) {
+        const lastBubble = bubbles[bubbles.length - 1];
+        lastMessageId = parseInt(lastBubble.getAttribute('data-id') || '0', 10);
+        
+        // Find last date banner if possible
+        const banners = document.querySelectorAll('#chatWindow span[style*="background: rgba"]');
+        if (banners.length > 0) {
+            lastDateStr = banners[banners.length - 1].textContent.trim();
+        }
+    }
+
+    function escapeHtml(text) {
+        return text
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+    }
+
+    function renderAttachmentHtml(filePath, hasMessage) {
+        if (!filePath) return '';
+        const ext = filePath.split('.').pop().toLowerCase();
+        const styleMargin = hasMessage ? 'margin-bottom: 8px;' : 'margin-bottom: 0;';
+        
+        if (['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext)) {
+            return `<div style="${styleMargin}"><img src="${escapeHtml(filePath)}" class="msg-media" onclick="window.open(this.src, '_blank')"></div>`;
+        } else if (['mp4', 'webm', 'mov'].includes(ext)) {
+            return `<div style="${styleMargin}"><video controls class="msg-media" style="max-height: 250px;"><source src="${escapeHtml(filePath)}" type="video/${ext}"></video></div>`;
+        } else if (['mp3', 'wav', 'ogg', 'm4a'].includes(ext)) {
+            return `<div style="${styleMargin}"><audio controls style="max-width: 100%; height: 40px;"><source src="${escapeHtml(filePath)}"></audio></div>`;
+        } else {
+            return `<div style="${styleMargin}">
+                <a href="${escapeHtml(filePath)}" target="_blank" style="color: inherit; text-decoration: none; display: flex; align-items: center; gap: 8px; background: rgba(0,0,0,0.1); padding: 8px 12px; border-radius: 8px;">
+                    <i class="fi fi-rr-document" style="font-size: 20px;"></i>
+                    <div>
+                        <div style="font-weight: 700; font-size: 13px;">Файл вложения</div>
+                        <div style="font-size: 11px; opacity: 0.8;">${ext.toUpperCase()}</div>
+                    </div>
+                </a>
+            </div>`;
+        }
+    }
+
+    function appendMessages(messages, scroll = true) {
+        if (!messages || messages.length === 0) return;
+
+        messages.forEach(m => {
+            // Check if date changed
+            const dateStr = m.date_formatted;
+            const todayStr = new Date().toLocaleDateString('ru-RU');
+            const displayDate = (dateStr === todayStr) ? 'Сегодня' : dateStr;
+
+            if (displayDate !== lastDateStr) {
+                const dateBanner = document.createElement('div');
+                dateBanner.style.textAlign = 'center';
+                dateBanner.style.margin = '16px 0';
+                dateBanner.innerHTML = `<span style="background: rgba(0,0,0,0.05); padding: 4px 12px; border-radius: 12px; font-size: 11px; font-weight: 700; color: var(--text-muted);">${displayDate}</span>`;
+                chatWindow.appendChild(dateBanner);
+                lastDateStr = displayDate;
+            }
+
+            const bubble = document.createElement('div');
+            const isSent = (m.sender_id == currentUserId);
+            bubble.className = `msg-bubble ${isSent ? 'msg-sent' : 'msg-received'}`;
+            bubble.setAttribute('data-id', m.id);
+
+            const hasMessage = (m.message && m.message.trim() !== '');
+            const attachHtml = renderAttachmentHtml(m.file_path, hasMessage);
+            const textHtml = hasMessage ? `<div>${escapeHtml(m.message).replace(/\n/g, '<br>')}</div>` : '';
+            const readStatus = isSent ? (m.is_read ? '✓✓' : '✓') : '';
+
+            bubble.innerHTML = `
+                ${attachHtml}
+                ${textHtml}
+                <div style="font-size: 10px; opacity: 0.8; margin-top: 6px; text-align: right; display: flex; justify-content: flex-end; align-items: center; gap: 4px;">
+                    ${m.time_formatted}
+                    ${isSent ? `<span>${readStatus}</span>` : ''}
+                </div>
+            `;
+
+            chatWindow.appendChild(bubble);
+            lastMessageId = m.id;
+        });
+
+        // Hide empty placeholder if there was one
+        const emptyPlaceholder = chatWindow.querySelector('div[style*="text-align: center"][style*="margin-top: auto"]');
+        if (emptyPlaceholder) emptyPlaceholder.remove();
+
+        if (scroll) {
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+    }
+
+    function checkNewMessages() {
+        fetch(`api/messenger_chat.php?action=fetch&receiver_id=${activeChatId}&last_id=${lastMessageId}`)
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    appendMessages(data.messages);
+                    
+                    // Update header online status indicator if it exists
+                    const onlineText = document.querySelector('div[style*="font-size: 12px"]');
+                    if (onlineText) {
+                        onlineText.textContent = data.online_status;
+                        if (data.is_online) {
+                            onlineText.style.color = '#10b981';
+                            onlineText.style.fontWeight = '700';
+                        } else {
+                            onlineText.style.color = 'var(--text-muted)';
+                            onlineText.style.fontWeight = '400';
+                        }
+                    }
+                }
+            })
+            .catch(err => console.error('Error checking messages:', err));
+    }
+
+    // Start Polling every 3 seconds
+    setInterval(checkNewMessages, 3000);
+
     // File input visual feedback
-    const fileInput = document.querySelector('input[name="attachment"]');
-    if (fileInput) {
-        fileInput.addEventListener('change', function() {
+    if (attachmentInput) {
+        attachmentInput.addEventListener('change', function() {
             if (this.files && this.files.length > 0) {
-                const attachBtn = this.parentElement;
-                attachBtn.style.color = 'var(--primary)';
-                attachBtn.style.background = 'rgba(229,9,20,0.1)';
+                attachLabel.style.color = 'var(--primary)';
+                attachLabel.style.background = 'rgba(255, 62, 85, 0.1)';
+            } else {
+                attachLabel.style.color = '';
+                attachLabel.style.background = '';
             }
         });
     }
 
-    // Handle mobile back button
+    // AJAX Form submission
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        
+        const messageText = messageInput.value.trim();
+        const hasFile = (attachmentInput.files && attachmentInput.files.length > 0);
+        
+        if (!messageText && !hasFile) return;
+
+        const formData = new FormData();
+        formData.append('csrf_token', form.querySelector('input[name="csrf_token"]').value);
+        formData.append('receiver_id', activeChatId);
+        if (messageText) {
+            formData.append('message', messageText);
+        }
+        if (hasFile) {
+            formData.append('attachment', attachmentInput.files[0]);
+        }
+
+        // Disable input during submission
+        messageInput.disabled = true;
+        attachmentInput.disabled = true;
+        submitBtn.disabled = true;
+        const defaultIcon = submitBtn.innerHTML;
+        submitBtn.innerHTML = '⏳';
+
+        fetch('api/messenger_chat.php?action=send', {
+            method: 'POST',
+            body: formData
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                // Clear fields
+                messageInput.value = '';
+                attachmentInput.value = '';
+                attachLabel.style.color = '';
+                attachLabel.style.background = '';
+                
+                // Immediately check for new messages
+                checkNewMessages();
+            } else {
+                window.toast(data.error || 'Ошибка отправки', { type: 'error' });
+            }
+        })
+        .catch(err => {
+            console.error('Error sending message:', err);
+            window.toast('Ошибка связи с сервером', { type: 'error' });
+        })
+        .finally(() => {
+            messageInput.disabled = false;
+            attachmentInput.disabled = false;
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = defaultIcon;
+            messageInput.focus();
+        });
+    });
+
+    // Mobile layout back button
     if (window.innerWidth <= 768) {
         const backBtn = document.getElementById('mobileBack');
         if (backBtn) {
             backBtn.style.display = 'inline-flex';
         }
     }
+});
 </script>
 
 <?php include 'includes/footer.php'; ?>
